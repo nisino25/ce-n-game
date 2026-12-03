@@ -305,7 +305,9 @@ const RARITY_RANK = { A: 0, B: 1, C: 2, D: 3 };
 
 // ■写真の読み込み順：いちばん上の段（先頭の6枚）は先に読む。ほかは少しずつ（同時に読むのは3枚まで）
 const URGENT_PHOTO_COUNT = 6;
-const PHOTO_CONCURRENCY = 3;
+// 写真は1枚ずつ待つと遅い（1回の読み込みは、写真の大きさより、通信の往復の待ち時間のほうが長い）。
+// 計ったところ、24枚を3つずつ読むと約6秒、12個ずつなら約1.2秒、全部いっぺんなら約0.6秒。通信の遅いスマホでは、この差がもっと大きい
+const PHOTO_CONCURRENCY = 12;
 const urgentPhotoQueue = [];
 const backgroundPhotoQueue = [];
 const queuedPhotoIds = new Set();
@@ -317,6 +319,15 @@ let photoView = null;
 // 図鑑を開いたときに、前の表示の写真キューを空にする（残ったままだと、新しい表示に写真が届かない）
 function startPhotoQueue(vm) {
     photoView = vm;
+    urgentPhotoQueue.length = 0;
+    backgroundPhotoQueue.length = 0;
+    queuedPhotoIds.clear();
+}
+
+// 絞りこみ・ページ・拡大するカードが変わったときに、まだ読み始めていない写真の順番待ちを捨てる。
+// 捨てないと、前の表示のために並んだ写真（最大48枚）が先に読まれ、いま見ている写真が何十秒も待たされる。
+// すでに読み始めた写真は止められないが、読み終えたあと、記憶（cardImageCache）が使われるので、ムダにならない
+function clearPendingPhotos() {
     urgentPhotoQueue.length = 0;
     backgroundPhotoQueue.length = 0;
     queuedPhotoIds.clear();
@@ -615,12 +626,13 @@ export default {
         // いま画面に出ているカード（ページの分と、拡大して見ているカード）の画像と、作った人のアバターを読む
         loadVisibleExtras() {
             const page = this.pagedCards;
+            // 前の表示のための順番待ちは捨てて、いま見ているページを先頭にする
+            clearPendingPhotos();
             // 写真は、いちばん上の段を先に読む。拡大して見ているカードも先に読む。残りは少しずつ
             queuePhotos(this, page.slice(0, URGENT_PHOTO_COUNT), true);
             if (this.focusedCard) queuePhotos(this, [this.focusedCard], true);
             queuePhotos(this, page.slice(URGENT_PHOTO_COUNT), false);
-            // 次のページの写真は、今のページの後で先読みする
-            queuePhotos(this, this.filteredCards.slice(this.pageStart + this.pageSize, this.pageStart + this.pageSize * 2), false);
+            // 読むのは、いま表示しているページだけ（次のページの先読みはしない。通信を、見ている写真にだけ使う）
 
             const cards = [...page, this.focusedCard].filter(Boolean);
             cards.forEach(card => {
