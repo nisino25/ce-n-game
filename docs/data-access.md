@@ -154,7 +154,7 @@
 | 仕組み | 使っている場所 | 何のため |
 |---|---|---|
 | **トランザクション** | `placeCardInstance()` | 「まだ手元にある（`collection`）か」を確認してから `placed` にする。同じカードを2つの陣取りゲームで同時に使えないようにするため |
-| **バッチ** | `markCardInstancesEaten()` / `resetCollection()` | 複数のカードをまとめて1回で更新・削除する |
+| **バッチ** | `markCardInstancesEaten()` / `resetCollection()` / `deleteMyScanCard()` | 複数のカードをまとめて1回で更新・削除する |
 | **サーバー時刻**（`serverTimestamp`） | 所持カードの `obtainedAt` / `placedAt` など | 端末の時計がずれていても、正しい時刻で記録するため |
 
 > 注意: 陣取りゲームの `dominationGames` は**丸ごと上書き**なので、同じルームを複数の端末で同時に開くと、後から保存した方で上書きされます（想定は「1ルーム＝1端末」）。

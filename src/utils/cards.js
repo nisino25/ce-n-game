@@ -137,6 +137,39 @@ export function saveCardImage(cardId, image) {
     });
 }
 
+// ■自分がスキャンで作ったカードを、DBから完全に消す（個人情報の対応。持ち主の確認は、ここで cards の ownerUid と照らす）
+//   - cards・cardImages（写真）は、本当に削除する
+//   - 所持カード（cardInstances）は、盤面に置いてあるもの（placed）だけ残す。
+//     進行中のゲームが、あとで「食べられた」を書き込むときに、相手がいないと失敗するため。
+//     盤面のカードはレベル・食べものを自分で持っているので、ゲームはそのまま続けられる（陣取りでは「空のカード」で出る）
+export async function deleteMyScanCard(cardId, uid) {
+    const ref = db.collection("cards").doc(cardId);
+    const doc = await ref.get();
+    if (!doc.exists) return;
+    const data = doc.data();
+    if (data.source !== "scan" || !uid || data.ownerUid !== uid) {
+        throw new Error("自分がスキャンで作ったカードだけ消せます");
+    }
+
+    // 写真と所持カードを先に消し、カード本体は最後に消す。
+    // 途中で通信が切れても、カード本体が残っていれば、図鑑からもう一度「けす」を押してやり直せる（写真が残ったまま見えなくなることを防ぐ）
+    cardImageCache.delete(cardId);
+    await db.collection("cardImages").doc(cardId).delete();
+
+    const instances = await db.collection("cardInstances").where("cardId", "==", cardId).get();
+    const removable = instances.docs.filter(item => item.data().status !== "placed");
+    // 1回の書き込みは500件まで
+    for (let i = 0; i < removable.length; i += 400) {
+        const batch = db.batch();
+        removable.slice(i, i + 400).forEach(item => batch.delete(item.ref));
+        await batch.commit();
+    }
+
+    await ref.delete();
+    // 宝箱・陣取りが覚えているカード一覧に、消したカードが残らないようにする
+    cardLibraryPromise = null;
+}
+
 // ■カードライブラリ（宝箱・陣取りなどで使う。画像もすべて付けて返す）
 export async function fetchCardLibrary() {
     const cards = await fetchCardLibraryList();
@@ -225,6 +258,12 @@ export function drawCard(library, region) {
 
 // ■カードを1枚、自分の所持カードとして登録する
 export async function addCardInstance({ card, user, obtainedFrom }) {
+    // 持ち主に消されたカード（古い一覧を覚えていた端末が抽選した）は、所持カードにしない
+    const cardDoc = await db.collection("cards").doc(card.cardId).get();
+    if (!cardDoc.exists || cardDoc.data().published !== true) {
+        cardLibraryPromise = null;
+        throw new Error("このカードは、もう ありません");
+    }
     const now = firebase.firestore.FieldValue.serverTimestamp();
     const instance = {
         cardId: card.cardId,
@@ -270,6 +309,25 @@ export function toDisplayCard(card, instance = null) {
     };
 }
 
+// ■消されたカードの代わりに出す「空のカード」（写真・名前なし）。陣取りゲームの盤面に置いてあったカード用
+export function toEmptyDisplayCard(tier, instance = null) {
+    return {
+        cardId: "",
+        name: "",
+        nameEn: "",
+        icon: "",
+        level: LEVEL_ICONS[tier] || "",
+        levelNumber: tier,
+        rare: "",
+        area2: "",
+        group: instance && instance.team ? TEAM_LABELS[instance.team] || "" : "",
+        owner: instance ? instance.ownerName : "",
+        card: "silver",
+        plant: false,
+        deleted: true
+    };
+}
+
 // ------------------------------------------------------------
 // ■陣取りゲーム（すみかにもどそう！）で使う所持カード
 // ------------------------------------------------------------
@@ -295,12 +353,13 @@ export async function fetchMyCollectionInstances(uid) {
 
 // 所持カードを盤面に置く。同じカードが別のゲームで同時に使われないよう、
 // トランザクションで「まだ手元にある（collection）」ことを確かめてから placed にする。
-// 置けたら true、すでに使われていたら false
+// 戻り値: "ok"＝置けた／"used"＝すでに別のゲームで使われていた／"gone"＝持ち主にカードを消された
 export async function placeCardInstance(instanceId, roomCode, tileId) {
     const ref = db.collection("cardInstances").doc(instanceId);
     return db.runTransaction(async transaction => {
         const doc = await transaction.get(ref);
-        if (!doc.exists || doc.data().status !== "collection") return false;
+        if (!doc.exists) return "gone";
+        if (doc.data().status !== "collection") return "used";
 
         const now = firebase.firestore.FieldValue.serverTimestamp();
         transaction.update(ref, {
@@ -310,7 +369,7 @@ export async function placeCardInstance(instanceId, roomCode, tileId) {
             placedAt: now,
             statusUpdatedAt: now
         });
-        return true;
+        return "ok";
     });
 }
 

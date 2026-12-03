@@ -193,6 +193,10 @@
             </div>
         </div>
 
+        <transition name="focus-fade">
+            <div v-if="deletedNotice" class="deleted-toast">🗑 {{ deletedNotice }}</div>
+        </transition>
+
         <!-- ■カードの拡大表示（宝箱の獲得カード一覧と同じ操作感） -->
         <transition name="focus-fade">
         <div v-if="focusedCard" class="focus-modal" @click.self="closeFocus">
@@ -211,6 +215,9 @@
             <div v-if="canEditPhoto(focusedCard)" class="focus-photo" @click.stop>
                 <button type="button" class="focus-photo-btn" @click="photoEditing = true">
                     📷 {{ $t('しゃしんを ととのえる', 'Adjust the photo') }}
+                </button>
+                <button type="button" class="focus-photo-btn focus-delete-btn" @click="deleteConfirming = true">
+                    🗑 {{ $t('このカードを けす', 'Delete this card') }}
                 </button>
             </div>
             <PhotoAdjustModal
@@ -237,6 +244,25 @@
                     </div>
                 </template>
             </PhotoAdjustModal>
+
+            <!-- ■削除の確認（画面内ダイアログ） -->
+            <div v-if="deleteConfirming && canEditPhoto(focusedCard)" class="delete-modal" @click.stop.self="closeDelete">
+                <div class="delete-box">
+                    <p class="delete-title">{{ $t('このカードを けしますか？', 'Delete this card?') }}</p>
+                    <ul class="delete-notes">
+                        <li>{{ $t('もとには もどせません', 'This cannot be undone.') }}</li>
+                        <li>{{ $t('ほかの人が もっている このカードも なくなります', 'Everyone who has this card will lose it.') }}</li>
+                        <li>{{ $t('いま 陣取りで つかっている カードは「からの カード」になって、ゲームは そのまま つづけられます', 'A copy currently on a Domination board stays there as an empty card, and the game goes on.') }}</li>
+                    </ul>
+                    <p v-if="deleteMessage" class="delete-error">{{ deleteMessage }}</p>
+                    <div class="mt-3 flex gap-2">
+                        <button type="button" class="flex-1 bg-white border border-slate-300 text-slate-700 font-bold py-2.5 rounded-xl" :disabled="deleting" @click="closeDelete">{{ $t('やめる', 'Cancel') }}</button>
+                        <button type="button" class="flex-1 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white font-bold py-2.5 rounded-xl" :disabled="deleting" @click="deleteCard(focusedCard)">
+                            {{ deleting ? $t('けしています…', 'Deleting…') : $t('けす', 'Delete') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             <button class="focus-nav focus-next" :aria-label="$t('次のカード', 'Next card')" :disabled="focusedIndex === filteredCards.length - 1" @click.stop="moveFocus(1)">▶</button>
             <p class="focus-count">
@@ -270,7 +296,8 @@ import {
     fetchCardImage,
     fetchUserAvatar,
     fetchMyCardInstances,
-    saveCardImage
+    saveCardImage,
+    deleteMyScanCard
 } from "@/utils/cards.js";
 
 // ■レア度の並び（A が いちばんレア）
@@ -390,6 +417,11 @@ export default {
             photoEditing: false, // 自分が撮ったカードの「写真を整える」を開いているか
             photoSaving: false,
             photoMessage: "",
+            deletedNotice: "", // 削除したあと、一覧に数秒だけ出すメッセージ
+            deletedNoticeTimer: null,
+            deleteConfirming: false, // 「このカードを けす」の確認を出しているか
+            deleting: false,
+            deleteMessage: "",
             pendingEdit: null, // 編集中の位置・拡大（保存ボタンを押すまで、写真には反映しない）
             minCards: MIN_CARDS_FOR_DOMINATION,
             terrainLabels: TERRAIN_LABELS
@@ -411,6 +443,8 @@ export default {
             this.photoEditing = false;
             this.photoMessage = "";
             this.pendingEdit = null;
+            this.deleteConfirming = false;
+            this.deleteMessage = "";
         },
     },
     created() {
@@ -421,6 +455,7 @@ export default {
     },
     beforeUnmount() {
         stopPhotoQueue(this);
+        clearTimeout(this.deletedNoticeTimer);
         window.removeEventListener("resize", this.measureGrid);
     },
     computed: {
@@ -536,12 +571,18 @@ export default {
             return this.cards.filter(card => card.owned).length;
         },
 
+        // 図鑑にあるカードの所持カードだけ（消されたカードの、盤面に残ったコピーは数えない）
+        liveInstances() {
+            const ids = new Set(this.library.map(card => card.cardId));
+            return this.instances.filter(instance => ids.has(instance.cardId));
+        },
+
         collectionTotal() {
-            return this.instances.filter(instance => instance.status === "collection").length;
+            return this.liveInstances.filter(instance => instance.status === "collection").length;
         },
 
         placedTotal() {
-            return this.instances.filter(instance => instance.status !== "collection").length;
+            return this.liveInstances.filter(instance => instance.status !== "collection").length;
         }
     },
 
@@ -647,6 +688,35 @@ export default {
                 this.photoMessage = t("保存できませんでした。もう一度ためしてね", "Could not save. Please try again.");
             } finally {
                 this.photoSaving = false;
+            }
+        },
+
+        closeDelete() {
+            if (this.deleting) return;
+            this.deleteConfirming = false;
+            this.deleteMessage = "";
+        },
+
+        // 自分が撮ったカードを消す（一覧からも外す）
+        async deleteCard(card) {
+            if (!this.canEditPhoto(card) || this.deleting) return;
+            this.deleting = true;
+            this.deleteMessage = "";
+            try {
+                await deleteMyScanCard(card.cardId, this.myUid);
+                this.library = this.library.filter(item => item.cardId !== card.cardId);
+                this.instances = this.instances.filter(item => item.cardId !== card.cardId);
+                this.deleteConfirming = false;
+                // 拡大画面を閉じて一覧にもどり、「削除しました」を出す
+                this.focusedIndex = null;
+                this.deletedNotice = t("削除しました", "Deleted");
+                clearTimeout(this.deletedNoticeTimer);
+                this.deletedNoticeTimer = setTimeout(() => { this.deletedNotice = ""; }, 1200);
+            } catch (error) {
+                console.error("カードの削除に失敗しました:", error);
+                this.deleteMessage = t("けせませんでした。もう一度ためしてね", "Could not delete. Please try again.");
+            } finally {
+                this.deleting = false;
             }
         },
 
@@ -894,12 +964,28 @@ export default {
 }
 .focus-photo{
     position:absolute;bottom:calc(64px + env(safe-area-inset-bottom));left:0;right:0;
-    display:flex;justify-content:center;padding:0 12px;
+    display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 12px;
 }
 .focus-photo-btn{
     padding:8px 16px;border-radius:999px;cursor:pointer;
     background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:14px;
 }
+.focus-delete-btn{background:rgba(244,63,94,.22);border-color:rgba(251,113,133,.6)}
+.deleted-toast{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;
+    padding:26px 44px;border-radius:24px;background:rgba(15,23,42,.94);color:#fff;
+    font-weight:900;font-size:26px;white-space:nowrap;text-align:center;
+    box-shadow:0 10px 40px rgba(0,0,0,.5);
+}
+.delete-modal{
+    position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.6);padding:16px;
+}
+.delete-box{width:100%;max-width:340px;background:#fff;border-radius:16px;padding:18px;color:#1e293b;text-align:left}
+.delete-title{font-weight:800;font-size:16px;margin-bottom:8px}
+.delete-notes{font-size:13px;line-height:1.6;padding-left:18px;list-style:disc outside;color:#475569}
+.delete-notes li{display:list-item}
+.delete-error{margin-top:8px;font-size:13px;font-weight:700;color:#e11d48}
 .focus-close,.focus-nav{
     position:absolute;margin:0;padding:0;border-radius:50%;
     background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);

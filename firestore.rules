@@ -43,8 +43,9 @@ service cloud.firestore {
       allow update: if request.resource.data.get('image', '').size() <= 900000
         && request.resource.data.get('ownerUid', '') == resource.data.get('ownerUid', '');
 
-      // スキャンで登録されたカードは、アプリからは消せない（必要なら Firebase コンソールで消す）
-      allow delete: if resource.data.get('source', '') != 'scan';
+      // 持ち主が、自分のスキャンカードを図鑑から消せる（個人情報の対応で、DBから完全に削除する）。
+      // Firebase Auth が無いので「本人だけ」はルールでは保証できない。アプリ側で ownerUid を確かめている
+      allow delete: if true;
     }
 
     // ■カードの画像（cardImages）。cards/{id} と同じIDで、画像（data URL）だけを入れる

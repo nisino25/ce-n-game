@@ -698,6 +698,7 @@ import {
     getCurrentUser,
     cardRegions,
     toDisplayCard,
+    toEmptyDisplayCard,
     fetchMyCollectionInstances,
     placeCardInstance,
     markCardInstancesEaten,
@@ -966,7 +967,7 @@ export default {
           // ■所持カードを「盤面に置いた（placed）」にする。別のゲームですでに使われていたら置けない
           if (isOwnedCard(card)) {
               this.isPlacingCard = true
-              let placed = false
+              let placed = "used"
               try {
                   placed = await placeCardInstance(card.instanceId, this.roomCode, tile.id)
               } catch (e) {
@@ -977,13 +978,15 @@ export default {
               }
               this.isPlacingCard = false
 
-              if (!placed) {
-                  // すでにほかのゲームで使われていたカードは手札から外す
+              if (placed !== "ok") {
+                  // すでにほかのゲームで使われていた・持ち主に消されたカードは手札から外す
                   this.removeFromHand(hand, card)
                   this.selectedCard = null
                   this.updateValidTiles()
                   this.saveGame()
-                  this.showToast(t(`「${card.label}」は、ほかのゲームですでに使われていたよ`, `${card.label} was already used in another game`))
+                  this.showToast(placed === "gone"
+                      ? t(`「${card.label}」は、もちぬしが けしたので つかえないよ`, `${card.label} was deleted by its owner and can't be used`)
+                      : t(`「${card.label}」は、ほかのゲームですでに使われていたよ`, `${card.label} was already used in another game`))
                   return
               }
           }
@@ -1180,9 +1183,10 @@ export default {
             // 保存された手（けっかの ゲーム）からのカードは cardId が無いことがあるので、名前でも探す
             const library = this.cardLibrary.find(item => item.cardId === card.cardId)
                 || this.cardLibrary.find(item => item.name === card.label || item.name === card.id)
-            if (!library) return null
             const player = this.players.find(item => item.id === teamId)
             const ownerName = player && player.isAI ? 'AI' : ((this.slotOwner && this.slotOwner.name) || t('あなた', 'you'))
+            // ■持ち主に消されたカード（cardId はあるのに図鑑にない）は、空のカードで出す。盤面のレベル・食べものはそのまま使える
+            if (!library) return card.cardId && this.cardLibrary.length ? toEmptyDisplayCard(card.tier, { team: TEAM_NAME_BY_ID[teamId], ownerName }) : null
             return toDisplayCard(library, { team: TEAM_NAME_BY_ID[teamId], ownerName })
         },
 
@@ -2687,13 +2691,13 @@ export default {
 
             // ■別の端末で人間が操作していたチームの手札（所持カード）をAIが使う場合も、DBを placed にする
             if (isOwnedCard(card)) {
-                let placed = false
+                let placed = 'used'
                 try {
                     placed = await placeCardInstance(card.instanceId, this.roomCode, tile.id)
                 } catch (e) {
                     console.error('カードの配置の保存に失敗しました', e)
                 }
-                if (!placed) {
+                if (placed !== 'ok') {
                     this.removeFromHand(hand, card)
                     this.isAiThinking = false
                     this.saveGame()

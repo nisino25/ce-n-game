@@ -247,6 +247,13 @@
         class="edit-area no-selection"
       >
         <p>左側からカードを選択してください。</p>
+        <!-- 持ち主がカードを削除していたとき、編集画面が閉じても理由が見えるようにする -->
+        <div
+          v-if="message"
+          class="message"
+        >
+          {{ message }}
+        </div>
       </div>
 
     </div>
@@ -431,6 +438,16 @@ export default {
           published: Boolean(this.editCard.published),
           food: food
         };
+
+        // 持ち主がカードを消していたら、保存しない（merge だと、消えたカードが作り直されてしまう）
+        const current = await db.collection("cards").doc(this.editCard.cardId).get();
+        if (!current.exists) {
+          this.pendingImage = null;
+          this.editCard = null;
+          await this.loadCards();
+          this.message = "このカードは、持ち主が削除したので、保存できません。一覧を読み直しました。";
+          return;
+        }
 
         await db
           .collection("cards")
@@ -796,6 +813,8 @@ h2 {
 .no-selection {
   min-height: 300px;
   display: flex;
+  flex-direction: column;
+  gap: 12px;
   align-items: center;
   justify-content: center;
   color: #777;

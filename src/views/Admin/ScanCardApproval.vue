@@ -121,7 +121,8 @@
                 </li>
             </ul>
 
-            <p v-if="saveError" class="mt-4 rounded-lg bg-rose-50 px-4 py-2 text-sm text-rose-700">{{ saveError }}</p>
+            <!-- 一覧が長いので、メッセージは画面の下に固定して出す（一覧の末尾だと、見えない） -->
+            <p v-if="saveError" class="fixed bottom-4 left-1/2 z-50 w-[92%] max-w-md -translate-x-1/2 rounded-lg bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700 shadow-lg ring-1 ring-rose-200">{{ saveError }}</p>
         </main>
     </div>
 </template>
@@ -255,6 +256,16 @@ export default {
                 card.caveOk = value;
             } catch (error) {
                 console.error("洞窟のくじの設定を保存できませんでした:", error);
+                // 消えたカードへの更新は、ルールで permission-denied になるので、カードがまだあるか見て確かめる
+                const stillThere = await db.collection("cards").doc(card.cardId).get().then(doc => doc.exists).catch(() => true);
+                if (!stillThere) {
+                    // 持ち主がカードを消していた。一覧からも外す
+                    this.cards = this.cards.filter(item => item.cardId !== card.cardId);
+                    const message = `「${card.name}」は、持ち主が削除したので、一覧から外しました。`;
+                    this.saveError = message;
+                    setTimeout(() => { if (this.saveError === message) this.saveError = ""; }, 5000);
+                    return;
+                }
                 this.saveError = `「${card.name}」を保存できませんでした。もう一度ためしてください。`;
             } finally {
                 this.savingId = null;

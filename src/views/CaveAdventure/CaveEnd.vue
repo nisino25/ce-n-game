@@ -426,6 +426,8 @@ export default {
                 playCardSound();
             } catch (error) {
                 console.error("宝箱を開く処理に失敗しました:", error);
+                // 消されたカードを抽選した場合に備え、次に開くときはカード一覧を読み直す
+                this.library = [];
                 // ⑤ カード保存などに失敗した場合は、消費したカギを返す
                 if (keyConsumed) {
                     try {

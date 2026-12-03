@@ -17,7 +17,7 @@
                 <span>{{ tl("レア度", "Rarity") }}</span>
                 <strong>{{ card.rare }}</strong>
             </div>
-            <div class="habitat">
+            <div v-if="!card.deleted" class="habitat">
                 <span>{{ tl("すみか", "Habitat") }}</span>
                 <img :src="card.area2" alt="すみか">
             </div>

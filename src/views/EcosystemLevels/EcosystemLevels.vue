@@ -256,6 +256,15 @@ export default {
                 this.page = Math.min(this.page, this.pageCount);
             } catch (error) {
                 console.error("生態系レベルの保存に失敗しました", error);
+                // 消えたカードへの更新は、ルールで permission-denied になるので、カードがまだあるか見て確かめる
+                const stillThere = await db.collection("cards").doc(card.cardId).get().then(doc => doc.exists).catch(() => true);
+                if (!stillThere) {
+                    // 持ち主がカードを消していた。一覧からも外す
+                    this.cards = this.cards.filter(item => item.cardId !== card.cardId);
+                    this.page = Math.min(this.page, this.pageCount);
+                    alert(`「${card.name}」は、持ち主が削除したので、一覧から外しました。`);
+                    return;
+                }
                 alert("保存できませんでした。通信を確かめて、もう一度してください。");
             } finally {
                 this.savingId = null;
