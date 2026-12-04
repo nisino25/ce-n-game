@@ -28,6 +28,7 @@ import CreatureScan from "@/views/CreatureScan/CreatureScan.vue";
 // import { getSession } from "@/utils/session.js";
 
 import CardAdmin from "@/views/Admin/CardAdmin.vue";
+import ABGameAdmin from "@/views/Admin/ABGameAdmin.vue";
 import ScanCardApproval from "@/views/Admin/ScanCardApproval.vue";
 import CustAdmin from "@/views/Admin/CustAdmin.vue";
 import DocsView from "@/views/Docs/DocsView.vue";
@@ -40,6 +41,7 @@ import HabitatCompare from "@/views/HabitatCompare/HabitatCompare.vue";
 import ResultCompare from "@/views/DominationGame/ResultCompare.vue";
 import SoundTest from "@/views/DominationGame/SoundTest.vue";
 import EatenCompare from "@/views/DominationGame/EatenCompare.vue";
+import { getSession } from "@/utils/session.js";
 import DeviceStats from "@/views/Admin/DeviceStats.vue";
 import ClothesLab from "@/views/ClothesLab/ClothesLab.vue";
 import AvatarButtonLab from "@/views/AvatarButtonLab/AvatarButtonLab.vue";
@@ -162,6 +164,14 @@ const routes = [
         name: "ScanCardApproval",
         component: ScanCardApproval,
         meta: { requiresAdmin: true }
+    },
+    // ■ABゲームの問題（文言・写真・SDGsアイコンなど）を直す画面。いまある問題だけ
+    {
+        path: "/ab-game-admin",
+        name: "ABGameAdmin",
+        component: ABGameAdmin,
+        // ■モニタールームの「仮リンク」（管理者だけに出る）から開けるよう、会員の isAdmin でも通す
+        meta: { requiresAdmin: true, allowAdminFlag: true }
     },
     // ■会員管理画面
     { 
@@ -331,6 +341,14 @@ router.beforeEach((to) => {
     record => record.meta.requiresAdmin
   )) {
     return true;
+  }
+  // 会員情報の isAdmin が true の管理者は、kanriId なしでも通す（allowAdminFlag を付けた画面だけ）
+  if (to.matched.some(record => record.meta.allowAdminFlag)) {
+    try {
+      if (JSON.parse(getSession("playerData"))?.isAdmin === true) return true;
+    } catch (error) {
+      // 会員情報が読めないときは、そのまま kanriId の確認へ
+    }
   }
   // URLのkanriIdを取得
   const kanriId = String(to.query.kanriId || "");

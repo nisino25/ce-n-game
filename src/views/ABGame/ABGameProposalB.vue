@@ -56,7 +56,7 @@
 
                 <div class="bg-white rounded-2xl shadow-sm p-4 mb-5 flex flex-col sm:flex-row gap-4 items-center">
                     <div class="flex-none w-44 sm:w-52">
-                        <img :src="`/images/ABGames/${currentQuestion.imgB}`" class="w-44 h-44 sm:w-52 sm:h-52 object-cover rounded-xl mx-auto">
+                        <img :src="abImage(currentQuestion.imgB)" class="w-44 h-44 sm:w-52 sm:h-52 object-cover rounded-xl mx-auto">
                         <p v-if="currentQuestion.imgBCredit" class="mt-1 text-[10px] leading-tight text-gray-500 text-center sm:text-left">提供：{{ currentQuestion.imgBCredit }}</p>
                     </div>
                     <p class="text-gray-800 text-sm leading-relaxed">{{ currentQuestion.bComment }}</p>
@@ -102,7 +102,7 @@
                         </div>
                         <div class="flex flex-col sm:flex-row gap-4 sm:items-start mb-4">
                             <div class="flex-none w-52 sm:w-64 mx-auto sm:mx-0">
-                                <img :src="`/images/ABGames/${currentQuestion.qaImage}`" class="w-52 h-52 sm:w-64 sm:h-64 object-contain bg-white rounded-xl">
+                                <img :src="abImage(currentQuestion.qaImage)" class="w-52 h-52 sm:w-64 sm:h-64 object-contain bg-white rounded-xl">
                                 <p v-if="currentQuestion.qaCredit" class="mt-1 text-[10px] leading-tight text-gray-500 text-center sm:text-left">提供：{{ currentQuestion.qaCredit }}</p>
                             </div>
                             <!-- 長い説明は、枠を固定して、文字だけスクロールする。枠とスクロールバーを出して、スクロールできることがわかるようにする -->
@@ -263,6 +263,12 @@ export default {
         questionCount: {
             type: Number,
             default: 2
+        },
+
+        // ■管理画面のプレビュー用：問題を渡すと、データベースを読まずに、その問題だけで遊べる（保存前の内容を確かめるため）
+        previewQuestions: {
+            type: Array,
+            default: null
         }
     },
 
@@ -306,10 +312,26 @@ export default {
     },
 
     async mounted() {
+        // ■プレビューのときは、渡された問題をそのまま使う
+        if (this.previewQuestions) {
+            this.questions = this.previewQuestions.slice().sort((a, b) => a.order - b.order);
+            this.loading = false;
+            return;
+        }
         try {
-            // ■京都の問題は、コードの中にある（kyotoQuestions.js）。ほかの街は、Firestoreから読む
+            // ■京都の問題は、Firestoreにあればそれを使う（管理画面で直せる）。無いときは、コードの中のもの（kyotoQuestions.js）
+            let kyotoDocs = [];
             if (this.city === "kyoto") {
-                this.questions = KYOTO_QUESTIONS.slice().sort((a, b) => a.order - b.order);
+                try {
+                    const kyotoSnap = await db.collection("abGameQuestions").where("location", "==", "kyoto").get();
+                    kyotoDocs = kyotoSnap.docs.map(doc => doc.data());
+                } catch (error) {
+                    console.error("京都の問題をFirestoreから読めませんでした。コードの中のものを使います:", error);
+                }
+            }
+            if (this.city === "kyoto") {
+                const source = kyotoDocs.length ? kyotoDocs : KYOTO_QUESTIONS;
+                this.questions = source.slice().sort((a, b) => a.order - b.order);
             } else {
                 let snapshot = await db.collection("abGameQuestions")
                     .where("location", "==", this.city)
@@ -384,6 +406,12 @@ export default {
     },
 
     methods: {
+        // ■問題の写真：管理画面で差し替えた写真（data: など）はそのまま、ファイル名なら /images/ABGames/ の中
+        abImage(value) {
+            if (!value) return "";
+            return /^(data:|https?:|\/)/.test(value) ? value : `/images/ABGames/${value}`;
+        },
+
         start() {
             this.$emit("start");
             this.qIndex = 0;

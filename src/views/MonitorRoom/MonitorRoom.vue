@@ -389,6 +389,7 @@ const DEV_LINK_GROUPS = [
         title: "🔧 管理・そのほか",
         links: [
             { label: "みんなの声", name: "CommentsAdmin" },
+            { label: "ABゲームの問題をなおす", name: "ABGameAdmin" },
             { label: "端末の集計", name: "DeviceStats" },
             { label: "生き物スキャン", name: "CreatureScan" }
         ]
