@@ -29,6 +29,7 @@ import CreatureScan from "@/views/CreatureScan/CreatureScan.vue";
 
 import CardAdmin from "@/views/Admin/CardAdmin.vue";
 import ABGameAdmin from "@/views/Admin/ABGameAdmin.vue";
+import ImageSizeAdmin from "@/views/Admin/ImageSizeAdmin.vue";
 import ScanCardApproval from "@/views/Admin/ScanCardApproval.vue";
 import CustAdmin from "@/views/Admin/CustAdmin.vue";
 import DocsView from "@/views/Docs/DocsView.vue";
@@ -171,6 +172,13 @@ const routes = [
         name: "ABGameAdmin",
         component: ABGameAdmin,
         // ■モニタールームの「仮リンク」（管理者だけに出る）から開けるよう、会員の isAdmin でも通す
+        meta: { requiresAdmin: true, allowAdminFlag: true }
+    },
+    // ■システム内の画像を、大きい順に並べる画面（見るだけ）
+    {
+        path: "/image-size-admin",
+        name: "ImageSizeAdmin",
+        component: ImageSizeAdmin,
         meta: { requiresAdmin: true, allowAdminFlag: true }
     },
     // ■会員管理画面

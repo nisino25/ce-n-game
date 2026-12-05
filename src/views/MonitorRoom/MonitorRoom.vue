@@ -390,6 +390,7 @@ const DEV_LINK_GROUPS = [
         links: [
             { label: "みんなの声", name: "CommentsAdmin" },
             { label: "ABゲームの問題をなおす", name: "ABGameAdmin" },
+            { label: "画像のサイズ一覧", name: "ImageSizeAdmin" },
             { label: "端末の集計", name: "DeviceStats" },
             { label: "生き物スキャン", name: "CreatureScan" }
         ]

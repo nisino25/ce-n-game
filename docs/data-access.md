@@ -124,6 +124,7 @@
 | `CaveEnd.vue`（`resetCollection`） | 「カードクリア（仮）」ボタン | `cardInstances/{id}` を**削除**（バッチ） | テスト用。自分の所持カードを全部消す |
 | `CardAdmin.vue`（保存） | カード管理画面で保存 | `cards/{cardId}` を**更新**（set・merge） | 名前・レベル・地形・すみか・公開/非公開など |
 | `ABGameAdmin.vue`（保存） | ABゲーム管理画面（`/ab-game-admin`）で保存 | `abGameQuestions/{id}` を**更新**（update。いまある問題だけ。追加・削除はしない） | 順番・一言・写真・提供元・正解・説明・正解のサマリー（`summary`）・SDGsアイコン。街ごとの選択肢の文言（メーターの文言・写真の下の文言・選択肢の写真）は `abGameQuestions/side-<街>` に set で保存（`sideText`）。写真を差し替えると、縮小した data URL がそのまま入る |
+| `ImageSizeAdmin.vue`（読み取り） | 画像のサイズ一覧（`/image-size-admin`）を開いたとき | `cards`・`abGameQuestions` を**読む**。「いきものカード」タブを開いたときだけ `cardImages` も読む（写真が重い）。書き込みはしない | 大きい順の一覧、指定サイズより大きいものに⚠。ファイルの一覧は `scripts/gen-image-list.js` が作る `src/data/imageList.json` |
 | `CardAdmin.vue`（追加） | カード管理画面で新規追加 | `cards` を**新規作成**（add） | カードIDは Firestore が自動で付ける |
 
 ### 5-2a. 端末の統計
