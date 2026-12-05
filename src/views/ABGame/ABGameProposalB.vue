@@ -70,7 +70,7 @@
                             :disabled="phase === 'correct'"
                             @click="choose('A')"
                         >
-                            <img :src="sideText.A.img" class="w-full h-40 object-cover rounded-xl mb-1">
+                            <img :src="abImage(sideText.A.img)" class="w-full h-40 object-cover rounded-xl mb-1">
                             <p v-if="sideText.A.credit" class="mb-1 text-[10px] leading-tight text-gray-500 text-left">提供：{{ sideText.A.credit }}</p>
                             <span class="font-bold text-sky-800 text-sm">{{ sideText.A.choice }}</span>
                         </button>
@@ -83,7 +83,7 @@
                             :disabled="phase === 'correct'"
                             @click="choose('C')"
                         >
-                            <img :src="sideText.C.img" class="w-full h-40 object-cover rounded-xl mb-1">
+                            <img :src="abImage(sideText.C.img)" class="w-full h-40 object-cover rounded-xl mb-1">
                             <p v-if="sideText.C.credit" class="mb-1 text-[10px] leading-tight text-gray-500 text-left">提供：{{ sideText.C.credit }}</p>
                             <span class="font-bold text-emerald-800 text-sm">{{ sideText.C.choice }}</span>
                         </button>
@@ -109,6 +109,11 @@
                             <div class="explain-scroll w-full sm:flex-1 min-w-0 h-40 overflow-y-scroll border-2 border-emerald-600 rounded-xl bg-white p-3">
                                 <p class="text-gray-700 text-sm leading-relaxed" v-html="currentQuestion.comment"></p>
                             </div>
+                        </div>
+                        <!-- ■正解のサマリー（管理画面で入れる。空のときは出さない） -->
+                        <div v-if="currentQuestion.summary" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                            <p class="mb-1 text-xs font-bold text-emerald-700">まとめ</p>
+                            <p class="whitespace-pre-line text-sm leading-relaxed text-gray-800">{{ currentQuestion.summary }}</p>
                         </div>
                         <div class="flex flex-wrap gap-2 justify-center mb-4">
                             <img
@@ -269,6 +274,12 @@ export default {
         previewQuestions: {
             type: Array,
             default: null
+        },
+
+        // ■プレビュー用：選択肢の文言（{ A: { meter, choice }, C: {...} }）。保存前の内容を確かめるため
+        previewSideText: {
+            type: Object,
+            default: null
         }
     },
 
@@ -284,6 +295,7 @@ export default {
             loadError: "",
 
             qIndex: -1,
+            sideOverride: {}, // 管理画面で直した、選択肢の文言（{ A: { meter, choice }, C: {...} }）
             helpSide: null, // ？ボタンで説明を開いている選択肢（A / C）
             // ■？ボタンの説明（もとのABゲームの文章をそのまま使う。変えない）
             helps: {
@@ -314,9 +326,17 @@ export default {
     async mounted() {
         // ■プレビューのときは、渡された問題をそのまま使う
         if (this.previewQuestions) {
+            this.sideOverride = this.previewSideText || {};
             this.questions = this.previewQuestions.slice().sort((a, b) => a.order - b.order);
             this.loading = false;
             return;
+        }
+        // ■選択肢の文言を直してあれば、それを使う（無い・読めないときは、コードの中のもの）
+        try {
+            const sideDoc = await db.collection("abGameQuestions").doc(`side-${this.city}`).get();
+            if (sideDoc.exists) this.sideOverride = sideDoc.data().sideText || {};
+        } catch (error) {
+            console.error("選択肢の文言を読めませんでした。標準の文言を使います:", error);
         }
         try {
             // ■京都の問題は、Firestoreにあればそれを使う（管理画面で直せる）。無いときは、コードの中のもの（kyotoQuestions.js）
@@ -372,8 +392,18 @@ export default {
             return CITY_LABELS[this.city] || "";
         },
         // ■街（平塚・釧路）ごとの選択肢の名前。釧路は、釧路の選択肢（エネルギー・ごみのポイ捨て対策）
+        //   上のメーターの文言（meter）と、写真の下の文言（choice）は、管理画面で直した内容（sideOverride）があればそちらを使う
         sideText() {
-            return SIDE_TEXT[this.city] || SIDE_TEXT.hiratsuka;
+            const base = SIDE_TEXT[this.city] || SIDE_TEXT.hiratsuka;
+            const merge = side => {
+                const edited = (this.sideOverride && this.sideOverride[side]) || {};
+                const result = { ...base[side] };
+                if (edited.meter) result.meter = edited.meter;
+                if (edited.choice) result.choice = edited.choice;
+                if (edited.img) result.img = edited.img;
+                return result;
+            };
+            return { A: merge("A"), C: merge("C") };
         },
         // ■？ボタンで開く説明。釧路の説明はまだないので、選択肢の名前だけ出す
         helpText() {

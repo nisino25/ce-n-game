@@ -41,6 +41,40 @@
             <p v-else-if="loadError" class="py-10 text-center font-bold text-red-600">{{ loadError }}</p>
             <p v-else-if="!shownQuestions.length" class="py-10 text-center text-slate-500">問題がありません</p>
 
+            <!-- ■選択肢の文言（街ごと）：上のメーターの文言・写真の下の文言・選択肢の写真を、別々に直せる -->
+            <section v-if="side" class="rounded-2xl border border-sky-300 bg-white p-4 shadow-sm">
+                <div class="mb-2 flex flex-wrap items-center gap-2">
+                    <span class="rounded-full bg-sky-700 px-3 py-1 text-sm font-black text-white">{{ cityName(location) }}の選択肢の文言</span>
+                    <span v-if="sideChanged" class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">まだ保存していません</span>
+                    <span v-else-if="side.savedAt" class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">保存しました</span>
+                </div>
+                <p class="mb-3 text-xs text-slate-500">空のところは、いまの標準の文言のままです。この街の全部の問題に反映されます。</p>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div v-for="s in ['A', 'C']" :key="s" class="rounded-xl border border-slate-200 p-3">
+                        <p class="mb-2 text-sm font-black text-slate-700">選択肢 {{ s }}</p>
+                        <label class="block text-xs font-bold text-slate-600">上のメーターの文言</label>
+                        <input v-model="side.draft[s].meter" type="text" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="例：⚡ 自然を壊さないエネルギー">
+                        <label class="mt-2 block text-xs font-bold text-slate-600">写真の下の文言</label>
+                        <input v-model="side.draft[s].choice" type="text" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="例：自然を壊さないエネルギー">
+                        <label class="mt-2 block text-xs font-bold text-slate-600">選択肢の写真</label>
+                        <img :src="sideImageSrc(s)" class="mt-1 h-28 w-full rounded-xl border border-slate-200 object-cover" alt="">
+                        <div class="mt-1 flex flex-wrap items-center gap-2">
+                            <label class="cursor-pointer rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-sm font-bold hover:bg-slate-100">
+                                写真をえらびなおす
+                                <input type="file" accept="image/*" class="hidden" @change="pickSideImage(s, $event)">
+                            </label>
+                            <button type="button" class="text-xs text-slate-500 underline" @click="side.draft[s].img = ''">標準の写真にもどす</button>
+                        </div>
+                        <p class="mt-1 text-[11px] text-slate-400">いまの指定：{{ side.draft[s].img ? "あたらしくえらんだ写真" : "標準の写真" }}</p>
+                    </div>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <button type="button" class="rounded-xl bg-sky-600 px-6 py-2 text-sm font-black text-white shadow-sm hover:bg-sky-700 disabled:opacity-40" :disabled="!sideChanged || side.saving" @click="saveSide">{{ side.saving ? "保存中…" : "保存する" }}</button>
+                    <button type="button" class="rounded-xl border border-slate-400 bg-white px-4 py-2 text-sm font-bold hover:bg-slate-100 disabled:opacity-40" :disabled="!sideChanged || side.saving" @click="resetSide">変更を取り消す</button>
+                    <p v-if="side.error" class="text-sm font-bold text-red-600">{{ side.error }}</p>
+                </div>
+            </section>
+
             <section
                 v-for="q in shownQuestions"
                 :key="q.id"
@@ -121,6 +155,10 @@
                     </div>
                 </div>
 
+                <!-- 正解のサマリー（正解したあとの説明の下に出る。空のときは画面に出ない） -->
+                <label class="mt-4 block text-sm font-bold text-slate-700">正解のサマリー（まとめの一文。空なら画面に出ない）</label>
+                <textarea v-model="q.draft.summary" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="例：この問題のまとめを、短く書きます"></textarea>
+
                 <!-- SDGsのアイコン -->
                 <label class="mt-4 block text-sm font-bold text-slate-700">出すSDGsのアイコン（タップで入れる／外す）</label>
                 <div class="mt-1 flex flex-wrap gap-1.5">
@@ -171,6 +209,7 @@
                     embedded
                     :city="previewing.location"
                     :preview-questions="[previewing.draft]"
+                    :preview-side-text="previewing.sideText"
                     @finish="previewing = null"
                 />
             </div>
@@ -184,7 +223,7 @@ import { compressCardImage } from "@/utils/creatureCard.js";
 import ABGameProposalB from "@/views/ABGame/ABGameProposalB.vue";
 
 // ■直せる項目（location は変えない。新しい問題の追加・削除もしない）
-const FIELDS = ["order", "bComment", "imgB", "imgBCredit", "qaImage", "qaCredit", "correct", "showIcons", "comment"];
+const FIELDS = ["order", "bComment", "imgB", "imgBCredit", "qaImage", "qaCredit", "correct", "showIcons", "comment", "summary"];
 const CITY_NAMES = { hiratsuka: "平塚", kushiro: "釧路", kyoto: "京都" };
 
 function pick(data) {
@@ -197,8 +236,26 @@ function pick(data) {
         qaCredit: data.qaCredit || "",
         correct: data.correct === "C" ? "C" : "A",
         showIcons: Array.isArray(data.showIcons) ? data.showIcons.slice() : [],
-        comment: data.comment || ""
+        comment: data.comment || "",
+        summary: data.summary || ""
     };
+}
+
+// ■選択肢の写真の標準（空のときは、ゲームはこれを使う）
+const DEFAULT_SIDE_IMG = {
+    hiratsuka: { A: "/images/ABGames/env1.jpg", C: "/images/ABGames/env2.jpg" },
+    kushiro: { A: "/images/ABGames/kushiro/env1.jpg", C: "/images/ABGames/kushiro/env2.jpg" },
+    kyoto: { A: "/images/ABGames/kyoto/env1.jpg", C: "/images/ABGames/kyoto/env2.jpg" }
+};
+
+// ■街ごとの選択肢の文言・写真（上のメーターの文言 meter／写真の下の文言 choice）。ドキュメント side-<街> に入れる
+function pickSide(data) {
+    const one = side => ({
+        meter: (data && data[side] && data[side].meter) || "",
+        choice: (data && data[side] && data[side].choice) || "",
+        img: (data && data[side] && data[side].img) || ""
+    });
+    return { A: one("A"), C: one("C") };
 }
 
 export default {
@@ -207,7 +264,7 @@ export default {
     components: { ABGameProposalB },
 
     data() {
-        return { loading: true, loadError: "", questions: [], location: "", previewing: null, previewKey: 0, activeId: "" };
+        return { loading: true, loadError: "", questions: [], location: "", previewing: null, previewKey: 0, activeId: "", sides: {} };
     },
 
     computed: {
@@ -220,6 +277,13 @@ export default {
                 .filter(q => q.location === this.location)
                 .sort((a, b) => a.original.order - b.original.order);
         },
+        // ■いまの街の、選択肢の文言
+        side() {
+            return this.sides[this.location] || null;
+        },
+        sideChanged() {
+            return !!this.side && JSON.stringify(this.side.draft) !== JSON.stringify(this.side.original);
+        },
         // ■タブでえらんだ1問だけ出す
         shownQuestions() {
             const hit = this.locationQuestions.find(q => q.id === this.activeId);
@@ -231,7 +295,14 @@ export default {
     async mounted() {
         try {
             const snapshot = await db.collection("abGameQuestions").get();
-            this.questions = snapshot.docs.map(doc => {
+            const sides = {};
+            snapshot.docs.forEach(doc => {
+                if (doc.id.startsWith("side-")) {
+                    const saved = pickSide(doc.data().sideText);
+                    sides[doc.id.slice(5)] = { original: saved, draft: pickSide(saved), saving: false, error: "", savedAt: 0 };
+                }
+            });
+            this.questions = snapshot.docs.filter(doc => !doc.id.startsWith("side-")).map(doc => {
                 const data = doc.data();
                 return {
                     id: doc.id,
@@ -243,6 +314,11 @@ export default {
                     savedAt: 0
                 };
             });
+            // ■ドキュメントがまだ無い街も、空の枠は出す（空のところは、標準の文言のまま）
+            this.locations.forEach(loc => {
+                if (!sides[loc]) sides[loc] = { original: pickSide(null), draft: pickSide(null), saving: false, error: "", savedAt: 0 };
+            });
+            this.sides = sides;
             this.location = this.locations.includes("hiratsuka") ? "hiratsuka" : (this.locations[0] || "");
         } catch (error) {
             console.error("ABゲームの問題の読み込みに失敗しました:", error);
@@ -274,7 +350,12 @@ export default {
         // ■いま入力中の内容（draft）を、そのままゲームの画面で見る。開くたびに作り直す
         openPreview(q) {
             this.previewKey++;
-            this.previewing = { location: q.location, draft: JSON.parse(JSON.stringify(q.draft)) };
+            const side = this.sides[q.location];
+            this.previewing = {
+                location: q.location,
+                draft: JSON.parse(JSON.stringify(q.draft)),
+                sideText: side ? JSON.parse(JSON.stringify(side.draft)) : null
+            };
         },
         toggleIcon(q, n) {
             const list = q.draft.showIcons;
@@ -304,6 +385,55 @@ export default {
                 console.error("写真の読み込みに失敗しました:", error);
                 q.error = "写真を読み込めませんでした。";
             }
+        },
+        // ■選択肢の文言を、ドキュメント side-<街> に保存（無ければ作る。問題のドキュメントには触らない）
+        async saveSide() {
+            const side = this.side;
+            if (!side) return;
+            side.error = "";
+            side.saving = true;
+            try {
+                await db.collection("abGameQuestions").doc(`side-${this.location}`).set({
+                    kind: "side",
+                    sideText: side.draft
+                });
+                side.original = pickSide(side.draft);
+                side.draft = pickSide(side.draft);
+                side.savedAt = Date.now();
+            } catch (error) {
+                console.error("選択肢の文言の保存に失敗しました:", error);
+                side.error = "保存できませんでした。通信状況を確認してください。";
+            } finally {
+                side.saving = false;
+            }
+        },
+        sideImageSrc(s) {
+            const d = this.side && this.side.draft[s].img;
+            if (d) return d;
+            const defaults = DEFAULT_SIDE_IMG[this.location] || DEFAULT_SIDE_IMG.hiratsuka;
+            return defaults[s];
+        },
+        async pickSideImage(s, event) {
+            const file = event.target.files && event.target.files[0];
+            event.target.value = "";
+            if (!file || !this.side) return;
+            this.side.error = "";
+            try {
+                const result = await compressCardImage(file);
+                if (!result || !result.withinLimit) {
+                    this.side.error = "写真が大きすぎて、小さくできませんでした。別の写真をえらんでください。";
+                    return;
+                }
+                this.side.draft[s].img = result.dataUrl;
+            } catch (error) {
+                console.error("写真の読み込みに失敗しました:", error);
+                this.side.error = "写真を読み込めませんでした。";
+            }
+        },
+        resetSide() {
+            if (!this.side) return;
+            this.side.draft = pickSide(this.side.original);
+            this.side.error = "";
         },
         async save(q) {
             q.error = "";
