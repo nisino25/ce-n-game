@@ -714,19 +714,26 @@ export default {
             if (!this.canEditPhoto(card) || this.deleting) return;
             this.deleting = true;
             this.deleteMessage = "";
+            // ■データベースの削除（数回の通信）を待たずに、すぐ一覧にもどして「削除しました」を出す。
+            //   失敗したら、一覧にカードをもどして知らせる（カード本体は最後に消すので、やり直せる）
+            const savedLibrary = this.library;
+            const savedInstances = this.instances;
+            this.library = this.library.filter(item => item.cardId !== card.cardId);
+            this.instances = this.instances.filter(item => item.cardId !== card.cardId);
+            this.deleteConfirming = false;
+            this.focusedIndex = null;
+            this.deletedNotice = t("削除しました", "Deleted");
+            clearTimeout(this.deletedNoticeTimer);
+            this.deletedNoticeTimer = setTimeout(() => { this.deletedNotice = ""; }, 1200);
             try {
                 await deleteMyScanCard(card.cardId, this.myUid);
-                this.library = this.library.filter(item => item.cardId !== card.cardId);
-                this.instances = this.instances.filter(item => item.cardId !== card.cardId);
-                this.deleteConfirming = false;
-                // 拡大画面を閉じて一覧にもどり、「削除しました」を出す
-                this.focusedIndex = null;
-                this.deletedNotice = t("削除しました", "Deleted");
-                clearTimeout(this.deletedNoticeTimer);
-                this.deletedNoticeTimer = setTimeout(() => { this.deletedNotice = ""; }, 1200);
             } catch (error) {
                 console.error("カードの削除に失敗しました:", error);
-                this.deleteMessage = t("けせませんでした。もう一度ためしてね", "Could not delete. Please try again.");
+                this.library = savedLibrary;
+                this.instances = savedInstances;
+                this.deletedNotice = t("けせませんでした。カードをもどしました。もう一度ためしてね", "Could not delete. The card was restored. Please try again.");
+                clearTimeout(this.deletedNoticeTimer);
+                this.deletedNoticeTimer = setTimeout(() => { this.deletedNotice = ""; }, 3500);
             } finally {
                 this.deleting = false;
             }
@@ -774,7 +781,8 @@ export default {
 
         // ■画面に収まる最大2.2倍まで拡大して表示
         focusCard(index, event) {
-            const maxByHeight = (window.innerHeight * 0.78) / 220;
+            // ■下の「しゃしんを ととのえる／けす」ボタンと「1 / 9」の表示にカードが重ならないよう、その分（約135px）を上下に空けて大きさを決める（カードは真ん中に置かれ、高さは220）
+            const maxByHeight = (window.innerHeight / 2 - 135) / 110;
             const maxByWidth = (window.innerWidth * 0.86) / 150;
             this.focusScale = Math.max(1, Math.min(2.2, maxByHeight, maxByWidth));
             // タップしたカードの場所と大きさを覚えて、そこから真ん中へ動かす

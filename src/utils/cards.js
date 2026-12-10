@@ -154,16 +154,20 @@ export async function deleteMyScanCard(cardId, uid) {
     // 写真と所持カードを先に消し、カード本体は最後に消す。
     // 途中で通信が切れても、カード本体が残っていれば、図鑑からもう一度「けす」を押してやり直せる（写真が残ったまま見えなくなることを防ぐ）
     cardImageCache.delete(cardId);
-    await db.collection("cardImages").doc(cardId).delete();
-
-    const instances = await db.collection("cardInstances").where("cardId", "==", cardId).get();
+    // 写真の削除と、所持カードの検索は、同時に進める（順番に待つと遅いため）
+    const [, instances] = await Promise.all([
+        db.collection("cardImages").doc(cardId).delete(),
+        db.collection("cardInstances").where("cardId", "==", cardId).get()
+    ]);
     const removable = instances.docs.filter(item => item.data().status !== "placed");
-    // 1回の書き込みは500件まで
+    // 1回の書き込みは500件まで（まとまりごとに同時に書く）
+    const commits = [];
     for (let i = 0; i < removable.length; i += 400) {
         const batch = db.batch();
         removable.slice(i, i + 400).forEach(item => batch.delete(item.ref));
-        await batch.commit();
+        commits.push(batch.commit());
     }
+    await Promise.all(commits);
 
     await ref.delete();
     // 宝箱・陣取りが覚えているカード一覧に、消したカードが残らないようにする
