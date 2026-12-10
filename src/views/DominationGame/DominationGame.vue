@@ -1142,7 +1142,8 @@ export default {
         goCaveNow() {
             const target = this.caveTarget()
             this.showCaveConfirm = false
-            this.$router.push({ name: 'CaveGame', query: target ? { area: target.area } : {} })
+            // ■宝箱の画面に「陣取りにもどる」を出すため、陣取りから来た印（from）を付ける
+            this.$router.push({ name: 'CaveGame', query: target ? { area: target.area, from: 'domination' } : { from: 'domination' } })
         },
 
         // ■最後に地図から入った場所（{city, cityName}）。ルームの「場所」として一緒に保存する

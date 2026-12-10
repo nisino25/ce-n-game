@@ -73,6 +73,11 @@
         <p class="no-key-sub">{{ $t('洞窟の中で カギを手に入れると、宝箱が開けられるよ', 'Find a key inside the cave to open the chest') }}</p>
     </div>
 
+    <!-- ■陣取りゲームから直接来たときだけ：陣取りにもどるボタン -->
+    <button v-if="fromDomination" type="button" class="back-domination" :disabled="chestPhase !== 'idle'" @click="backToDomination">
+        ← {{ $t('陣取りにもどる', 'Back to the territory game') }}
+    </button>
+
     <div class="flex gap-2 mt-4">
         <button @click="showCollection" class="px-3 py-1 bg-gray-200 rounded">{{ $t('カード一式', 'All cards') }}</button>
     </div>
@@ -283,6 +288,10 @@ export default {
     },
 
     computed: {
+        // ■陣取りゲームから直接来たか（洞窟へ行くときに付く印）
+        fromDomination() {
+            return this.$route.query.from === "domination";
+        },
         // 絞り込まれたカード一覧
         filteredCollection() {
             return this.collection.filter(card => {
@@ -626,6 +635,11 @@ export default {
                 });
         },
 
+        // ■陣取りゲームから洞窟へ直接来たときの「陣取りにもどる」（出口から入口へ戻る遠回りをしなくてよい）
+        backToDomination() {
+            this.$router.push("/dominationGame");
+        },
+
         activateGate() {
             const warp = this.$refs.warp;
             warp.style.width = "300vmax";
@@ -640,7 +654,7 @@ export default {
             warp.style.height = "300vmax";
             setTimeout(() => {
                 this.$router.push({
-                    path: "/cave-adventure/cave-game", query: { area: this.selectedArea }
+                    path: "/cave-adventure/cave-game", query: this.fromDomination ? { area: this.selectedArea, from: "domination" } : { area: this.selectedArea }
                 });           
             }, 600);
        
@@ -682,6 +696,13 @@ export default {
     .chest.phase-idle{animation:chest-bob 1.6s ease-in-out infinite}
 
     /* 宝箱を開くボタン（文字だけに見えないよう、枠と背景をつける） */
+    /* 陣取りゲームにもどるボタン */
+    .back-domination{
+        margin-top:14px;padding:10px 22px;border-radius:999px;
+        background:rgba(255,255,255,.12);border:2px solid #ffd84d;color:#ffe9a0;
+        font-size:15px;font-weight:bold;cursor:pointer;
+    }
+    .back-domination:disabled{opacity:.4;cursor:default}
     .tap-hint{
         display:inline-flex;align-items:center;justify-content:center;
         margin:16px 0 0;padding:12px 28px;border-radius:999px;cursor:pointer;

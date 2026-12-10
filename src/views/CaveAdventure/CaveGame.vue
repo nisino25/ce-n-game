@@ -788,7 +788,7 @@ export default {
               saveLastCaveArea(this.area);
 
               // ■カギの書き込みが終わってから宝箱の画面へ行く（終わる前に行くと、カギ数が古いまま出る）
-              waitForKeyWrites().then(() => this.$router.push("./cave-end"));
+              waitForKeyWrites().then(() => this.$router.push({ path: "/cave-adventure/cave-end", query: this.$route.query.from ? { from: this.$route.query.from } : {} }));
 
               return;
 
