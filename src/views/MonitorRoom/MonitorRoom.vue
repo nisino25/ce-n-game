@@ -29,6 +29,7 @@
                 id="roomFloor"
                 class="room-floor-3d"
                 :class="floorClass"
+                :style="{ height: floorH + 'px' }"
             ></div>
         </div>
 
@@ -413,6 +414,7 @@ export default {
 			return {
 				// ■画面に全部収まるときは、スクロールしないように固定する（入りきらないときだけスクロールできる）
 				scrollLocked: true,
+				floorH: 420, // 床の高さ（px）。机の下まで床が見えるよう、机の位置から決める（updateScrollLock で更新）
 				status: "監視システム正常",
 				isTransitioning: false,
 				isDocking: false,
@@ -700,6 +702,13 @@ export default {
             const room = this.$refs.room;
             if (!room) return;
             this.scrollLocked = room.scrollHeight <= room.clientHeight + 1;
+
+            // ■床が、机の下にかぶさって見えるよう、机の位置から床の高さを決める（斜めに倒すので、見える高さは約半分になる）
+            const desk = room.querySelector(".console-area");
+            if (desk) {
+                const floorH = Math.max(300, Math.round((room.clientHeight - desk.offsetTop + 100) * 3.1));
+                if (Math.abs(floorH - this.floorH) > 2) this.floorH = floorH;
+            }
         },
 
         // ■仮リンクのパネルが開いているとき、そのパネルの外側を押したら閉じる
@@ -1377,9 +1386,9 @@ export default {
   .room-floor-3d {
       position: absolute;
       left: 50%;
-      bottom: -180px;
-      width: 1100px;
-      height: 750px;
+      bottom: -60px;
+      width: 1400px;
+      height: 750px; /* 実際の高さは、机の位置から決めて上書きする（floorH） */
       /* 遠近感 */
       transform:
           translateX(-50%)
@@ -1510,5 +1519,20 @@ export default {
   .monitor-room {
     perspective: 700px;
     perspective-origin: 50% 40%;
+    /* ■画面にぴったり固定する。スマホは 100vh がアドレスバーの分だけ大きく、ページごと縦にスクロールできてしまうため */
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+  /* ■背の低いスマホでも、縦にスクロールしなくて済むよう、すきまをつめる */
+  @media (max-height: 760px){
+      .room-main-door{ height:7.5rem; margin-top:.75rem; margin-bottom:.75rem; }
+      .room-icon-row{ margin-bottom:8px; }
+      .console-area{ margin-top:8px; }
+  }
+  @media (max-height: 700px){
+      .room-main-door{ height:6rem; margin-top:.5rem; margin-bottom:.5rem; }
   }
 </style>
