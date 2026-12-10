@@ -642,6 +642,10 @@
         </div>
 
         <!-- ■操作の結果を知らせるメッセージ -->
+        <!-- ■置いたカードをDBに保存している間（約1秒）：固まったと思われないよう、すぐ出す（カードは、先にマスに出ている） -->
+        <div v-if="isPlacingCard" class="placing-indicator" role="status">
+            <span class="placing-spinner" aria-hidden="true"></span>{{ $t('ほぞん中…', 'Saving…') }}
+        </div>
         <div v-if="toastMessage" class="game-toast">{{ toastMessage }}</div>
 
         <!-- ■レベル4（★）が おかれたとき：生態系の「頭の生きもの」が あらわれた、のおしらせ -->
@@ -965,13 +969,21 @@ export default {
           const hand = this.hands[this.currentPlayerId]
 
           // ■所持カードを「盤面に置いた（placed）」にする。別のゲームですでに使われていたら置けない
+          let placeSoundDone = false
           if (isOwnedCard(card)) {
               this.isPlacingCard = true
+              // ■DBへの保存（約1秒）を待たずに、まずマスにカードを置いて見せる。保存できなかったら、下で取り消す
+              tile.ownerTeam = this.currentPlayerId
+              tile.placedCard = card
+              sfx.place(tile.area)
+              placeSoundDone = true
               let placed = "used"
               try {
                   placed = await placeCardInstance(card.instanceId, this.roomCode, tile.id)
               } catch (e) {
                   console.error('カードの配置の保存に失敗しました', e)
+                  tile.ownerTeam = null
+                  tile.placedCard = null
                   this.isPlacingCard = false
                   this.showToast(t("カードを置けませんでした。通信状況を確認して、もう一度ためしてね", "Could not place the card. Check your connection and try again."))
                   return
@@ -979,7 +991,9 @@ export default {
               this.isPlacingCard = false
 
               if (placed !== "ok") {
-                  // すでにほかのゲームで使われていた・持ち主に消されたカードは手札から外す
+                  // すでにほかのゲームで使われていた・持ち主に消されたカードは、置いて見せたのを取り消して、手札から外す
+                  tile.ownerTeam = null
+                  tile.placedCard = null
                   this.removeFromHand(hand, card)
                   this.selectedCard = null
                   this.updateValidTiles()
@@ -998,7 +1012,7 @@ export default {
           this.currentPlayer.score += points
 
           const ate = this.handleEating(tile)
-          sfx.place(tile.area)
+          if (!placeSoundDone) sfx.place(tile.area)
           if (ate.length) setTimeout(() => sfx.eat(), 160)
           this.recentMoves = [] // 自分が置いたら、AIの動きの表示は消す
 
@@ -3143,6 +3157,33 @@ export default {
   }
 
   /* ■操作の結果を知らせる、画面の中のメッセージ（標準のダイアログは、埋め込みのブラウザなどで出ないことがあるため） */
+  .placing-indicator{
+      position: fixed;
+      left: 50%;
+      bottom: 150px;
+      z-index: 81;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0,0,0,.4);
+  }
+  .placing-spinner{
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,.35);
+      border-top-color: #fff;
+      animation: placingSpin .7s linear infinite;
+  }
+  @keyframes placingSpin{ to{ transform: rotate(360deg); } }
   .game-toast{
       position: fixed;
       left: 50%;
