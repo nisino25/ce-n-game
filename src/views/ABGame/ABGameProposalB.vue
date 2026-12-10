@@ -62,11 +62,19 @@
                     <p class="text-gray-800 text-sm leading-relaxed">{{ currentQuestion.bComment }}</p>
                 </div>
 
+                <!-- ■1問目だけ：最初のタップまで「解決する方をタップ」を出す（動く指つき） -->
+                <transition name="fade-up">
+                    <div v-if="showTapHint" class="tap-hint mb-3 text-center">
+                        <p class="inline-block rounded-full bg-emerald-600 px-5 py-1.5 text-sm font-bold text-white shadow-md">解決する方をタップ！</p>
+                        <p class="tap-hint-finger text-3xl leading-none" aria-hidden="true">👇</p>
+                    </div>
+                </transition>
+
                 <div class="grid grid-cols-2 gap-4">
                     <div class="relative">
                         <button
                             class="choice-card w-full border-sky-200 bg-sky-50"
-                            :class="choiceClass('A')"
+                            :class="[choiceClass('A'), showTapHint && 'tap-pulse']"
                             :disabled="phase === 'correct'"
                             @click="choose('A')"
                         >
@@ -79,7 +87,7 @@
                     <div class="relative">
                         <button
                             class="choice-card w-full border-emerald-200 bg-emerald-50"
-                            :class="choiceClass('C')"
+                            :class="[choiceClass('C'), showTapHint && 'tap-pulse']"
                             :disabled="phase === 'correct'"
                             @click="choose('C')"
                         >
@@ -97,7 +105,12 @@
 
                 <transition name="fade-up">
                     <div v-if="phase === 'correct'" class="bg-white rounded-2xl shadow-md p-5 mt-5">
-                        <div class="flex items-center gap-2 mb-3">
+                        <!-- ■正解のサマリー（管理画面で入れる）：画像・説明の上に出す。枠の見出しが「正解！」。空のときは従来の「正解！」バッジだけ出す -->
+                        <div v-if="currentQuestion.summary" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                            <p class="mb-1 text-xs font-bold text-emerald-700">正解！</p>
+                            <p class="whitespace-pre-line text-sm leading-relaxed text-gray-800">{{ currentQuestion.summary }}</p>
+                        </div>
+                        <div v-else class="flex items-center gap-2 mb-3">
                             <span class="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">正解！</span>
                         </div>
                         <div class="flex flex-col sm:flex-row gap-4 sm:items-start mb-4">
@@ -109,11 +122,6 @@
                             <div class="explain-scroll w-full sm:flex-1 min-w-0 h-40 overflow-y-scroll border-2 border-emerald-600 rounded-xl bg-white p-3">
                                 <p class="text-gray-700 text-sm leading-relaxed" v-html="currentQuestion.comment"></p>
                             </div>
-                        </div>
-                        <!-- ■正解のサマリー（管理画面で入れる。空のときは出さない） -->
-                        <div v-if="currentQuestion.summary" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                            <p class="mb-1 text-xs font-bold text-emerald-700">まとめ</p>
-                            <p class="whitespace-pre-line text-sm leading-relaxed text-gray-800">{{ currentQuestion.summary }}</p>
                         </div>
                         <div class="flex flex-wrap gap-2 justify-center mb-4">
                             <img
@@ -194,54 +202,10 @@
 <script>
 import db from "@/firebase.js";
 import { KYOTO_QUESTIONS } from "./kyotoQuestions.js";
+import { SIDE_TEXT } from "./sideText.js";
 
 // ■画面に出す街の名前（「ひらつか」「くしろ」）
 const CITY_LABELS = { hiratsuka: "ひらつか", kushiro: "くしろ", kyoto: "きょうと" };
-
-// ■街ごとの選択肢の名前（A・C）。平塚は海ごみ対策・里山再生、釧路はエネルギー・ごみのポイ捨て対策
-const SIDE_TEXT = {
-    hiratsuka: {
-        A: { meter: "🏖️ 海ごみ対策", choice: "すいがら・海ごみ", result: "海ごみ対策", img: "/images/ABGames/env1.jpg" },
-        C: { meter: "⛰️ 里山再生", choice: "里山のくらし", result: "里山再生", img: "/images/ABGames/env2.jpg" },
-    },
-    kushiro: {
-        A: {
-            meter: "⚡ 自然を壊さないエネルギー", choice: "自然を壊さないエネルギー", result: "自然を壊さないエネルギー",
-            img: "/images/ABGames/kushiro/env1.jpg",
-            help: {
-                title: "【自然を壊さないエネルギー】",
-                body: "湿原の自然を壊して作られるメガソーラーが問題になっているよ。ここにはシマフクロウなどの希少ないきものが住んでいるのに、たいせつなすみかを追われたり、エサがなくなって、もっと少なくなってしまうよ。これ以上メガソーラーを増やさないためにどうすればいい？",
-            },
-        },
-        C: {
-            meter: "🗑️ ごみのポイ捨て対策", choice: "ごみのポイ捨て対策", result: "ごみのポイ捨て対策",
-            img: "/images/ABGames/kushiro/env2.jpg",
-            help: {
-                title: "【ごみのポイ捨て】",
-                body: "湿原の中にごみをポイ捨てする人があとをたたないよ。観光客やトラックの運転手など、遠くから来た人たちが、湿原に住むいきものや地域に住む人をくるしめているよ。日本で一番大きな、自然豊かな湿原を守るためには、みんなの行動が一番大切だよ。",
-            },
-        },
-    },
-    // 京都：海ごみ（A）と、里山（C）。説明は、画面の？ボタンで出す
-    kyoto: {
-        A: {
-            meter: "🏖️ 海ごみ対策", choice: "海ごみ対策", result: "海ごみ対策",
-            img: "/images/ABGames/kyoto/env1.jpg",
-            help: {
-                title: "【海のプラスチックごみ】",
-                body: "京都の海は日本海に面しているため、風の強い冬にたくさんの海ごみが打ち上げられるんだ。プラスチックごみや発泡スチロールなど、海外のごみまで流れきて困っているよ。どうすれば海ごみをへらすことができる？",
-            },
-        },
-        C: {
-            meter: "⛰️ 里山再生", choice: "里山再生", result: "里山再生",
-            img: "/images/ABGames/kyoto/env2.jpg",
-            help: {
-                title: "【里山と文化】",
-                body: "京都の夏のおまつり「五山送り火」は、山にたいまつで大きな文字や絵を描くのだけれど、山があれてきて、たいまつに使う「あかまつ」という木がかれ、草ぼうぼうになってしまい、毎年つづけていくのが大変になっているよ。里山の自然を守るためにどうすればいい？",
-            },
-        },
-    },
-};
 
 export default {
     name: "ABGameProposalB",
@@ -297,17 +261,7 @@ export default {
             qIndex: -1,
             sideOverride: {}, // 管理画面で直した、選択肢の文言（{ A: { meter, choice }, C: {...} }）
             helpSide: null, // ？ボタンで説明を開いている選択肢（A / C）
-            // ■？ボタンの説明（もとのABゲームの文章をそのまま使う。変えない）
-            helps: {
-                A: {
-                    title: "すいがらは海もよごしてる",
-                    body: "湘南海岸に多いのは「たばこのすいがらごみ」。たばこは人の健康に害をおよぼすけど、海ごみになったら、マイクロプラスチックになったり、有毒なものを出して、たくさんの生き物たちに悪い影響を与えてしまうよ。どうすればいい？"
-                },
-                C: {
-                    title: "里山のくらしに元気を取り戻そう",
-                    body: "平塚市の西側には里山が広がっているよ。湧き水や谷戸（谷あい）からの豊かな水を使って水田が広がっていたよ。しかし、最近では農家さんが減ってしまったため、里山の樹木が竹林に変わったり、手入れされなくなった畑や水田が草ぼうぼうになってしまっているよ。人と自然で成り立つ里山の環境は、農家さんのようにずっと住み続ける人が必要なんだ。"
-                }
-            },
+            tapped: false, // 1問目で、どれかを1回タップしたか（指のヒントを消す）
             phase: "intro", // intro | question | correct | finished
 
             selectedSide: null,
@@ -401,17 +355,27 @@ export default {
                 if (edited.meter) result.meter = edited.meter;
                 if (edited.choice) result.choice = edited.choice;
                 if (edited.img) result.img = edited.img;
+                // ■？ボタンの説明：管理画面で直した題名・本文があれば、そちらを使う（空のほうは標準のまま）
+                const help = { ...(base[side].help || {}) };
+                if (edited.helpTitle) help.title = edited.helpTitle;
+                if (edited.helpBody) help.body = edited.helpBody;
+                result.help = help;
                 return result;
             };
             return { A: merge("A"), C: merge("C") };
         },
-        // ■？ボタンで開く説明。釧路の説明はまだないので、選択肢の名前だけ出す
+        // ■？ボタンで開く説明（街ごとの標準は sideText.js、管理画面で直した分は sideText() で重ねてある）
         helpText() {
-            if (this.city === "kushiro" || this.city === "kyoto") {
-                const side = this.sideText[this.helpSide] || {};
-                return side.help || { title: side.choice || "", body: "（この選択肢の説明は、まだ用意していません）" };
-            }
-            return this.helps[this.helpSide];
+            const side = this.sideText[this.helpSide] || {};
+            const help = side.help || {};
+            return {
+                title: help.title || side.choice || "",
+                body: help.body || "（この選択肢の説明は、まだ用意していません）"
+            };
+        },
+        // ■1問目で、まだ選択肢をタップしていない間だけ出す
+        showTapHint() {
+            return this.phase === "question" && this.qIndex === 0 && !this.tapped;
         },
         currentQuestion() {
             return this.questions[this.qIndex] || {};
@@ -454,6 +418,7 @@ export default {
             }
 
             const q = this.questions[this.qIndex];
+            this.tapped = true;
 
             if (side === q.correct) {
                 this.selectedSide = side;
@@ -523,6 +488,20 @@ export default {
 </script>
 
 <style scoped>
+.tap-hint-finger{
+    animation: fingerBounce 0.9s ease-in-out infinite;
+}
+@keyframes fingerBounce{
+    0%, 100%{ transform: translateY(-4px); }
+    50%{ transform: translateY(6px); }
+}
+.tap-pulse{
+    animation: tapPulse 1.4s ease-in-out infinite;
+}
+@keyframes tapPulse{
+    0%, 100%{ box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    50%{ box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.35); }
+}
 /* 説明文のスクロール枠：スクロールバーを常に出して、スクロールできることがわかるようにする */
 .explain-scroll {
     scrollbar-gutter: stable;

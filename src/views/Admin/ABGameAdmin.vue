@@ -66,6 +66,12 @@
                             <button type="button" class="text-xs text-slate-500 underline" @click="side.draft[s].img = ''">標準の写真にもどす</button>
                         </div>
                         <p class="mt-1 text-[11px] text-slate-400">いまの指定：{{ side.draft[s].img ? "あたらしくえらんだ写真" : "標準の写真" }}</p>
+                        <!-- 写真の「？」をタップすると出る説明 -->
+                        <label class="mt-3 block text-xs font-bold text-slate-600">「？」をタップすると出る説明：題名</label>
+                        <input v-model="side.draft[s].helpTitle" type="text" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" :placeholder="defaultHelp(s).title || '（標準の説明はありません）'">
+                        <label class="mt-2 block text-xs font-bold text-slate-600">「？」をタップすると出る説明：本文</label>
+                        <textarea v-model="side.draft[s].helpBody" rows="6" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" :placeholder="defaultHelp(s).body || '（標準の説明はありません）'"></textarea>
+                        <button type="button" class="text-xs text-slate-500 underline" @click="side.draft[s].helpTitle = ''; side.draft[s].helpBody = ''">標準の説明にもどす</button>
                     </div>
                 </div>
                 <div class="mt-3 flex flex-wrap items-center gap-3">
@@ -221,6 +227,7 @@
 import db from "@/firebase.js";
 import { compressCardImage } from "@/utils/creatureCard.js";
 import ABGameProposalB from "@/views/ABGame/ABGameProposalB.vue";
+import { SIDE_TEXT } from "@/views/ABGame/sideText.js";
 
 // ■直せる項目（location は変えない。新しい問題の追加・削除もしない）
 const FIELDS = ["order", "bComment", "imgB", "imgBCredit", "qaImage", "qaCredit", "correct", "showIcons", "comment", "summary"];
@@ -253,7 +260,9 @@ function pickSide(data) {
     const one = side => ({
         meter: (data && data[side] && data[side].meter) || "",
         choice: (data && data[side] && data[side].choice) || "",
-        img: (data && data[side] && data[side].img) || ""
+        img: (data && data[side] && data[side].img) || "",
+        helpTitle: (data && data[side] && data[side].helpTitle) || "",
+        helpBody: (data && data[side] && data[side].helpBody) || ""
     });
     return { A: one("A"), C: one("C") };
 }
@@ -406,6 +415,11 @@ export default {
             } finally {
                 side.saving = false;
             }
+        },
+        // ■？ボタンの説明の標準（空のときは、ゲームはこれを使う）
+        defaultHelp(s) {
+            const base = SIDE_TEXT[this.location] || SIDE_TEXT.hiratsuka;
+            return (base[s] && base[s].help) || { title: "", body: "" };
         },
         sideImageSrc(s) {
             const d = this.side && this.side.draft[s].img;
