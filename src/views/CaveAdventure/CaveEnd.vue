@@ -75,7 +75,7 @@
 
     <!-- ■陣取りゲームから直接来たときだけ：陣取りにもどるボタン -->
     <button v-if="fromDomination" type="button" class="back-domination" :disabled="chestPhase !== 'idle'" @click="backToDomination">
-        ← {{ $t('陣取りにもどる', 'Back to the territory game') }}
+        🗺️ {{ $t('陣取りゲームにもどる', 'Back to the territory game') }}
     </button>
 
     <div class="flex gap-2 mt-4">
@@ -698,9 +698,10 @@ export default {
     /* 宝箱を開くボタン（文字だけに見えないよう、枠と背景をつける） */
     /* 陣取りゲームにもどるボタン */
     .back-domination{
-        margin-top:14px;padding:10px 22px;border-radius:999px;
-        background:rgba(255,255,255,.12);border:2px solid #ffd84d;color:#ffe9a0;
-        font-size:15px;font-weight:bold;cursor:pointer;
+        margin-top:16px;padding:14px 28px;border-radius:999px;width:min(88vw,340px);
+        background:linear-gradient(180deg,#ffe27a,#f5b82e);border:3px solid #fff3c4;color:#4a3000;
+        font-size:19px;font-weight:900;cursor:pointer;
+        box-shadow:0 4px 14px rgba(0,0,0,.45);
     }
     .back-domination:disabled{opacity:.4;cursor:default}
     .tap-hint{
