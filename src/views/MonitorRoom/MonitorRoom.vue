@@ -2,7 +2,7 @@
     <div
     ref="room"
     class="monitor-room relative w-screen h-screen bg-slate-950 padding-4"
-    :style="[themeVars, { overflowY: scrollLocked ? 'hidden' : 'auto' }]"
+    :style="[themeVars, { overflowX: 'hidden', overflowY: scrollLocked ? 'hidden' : 'auto' }]"
     >
     <!-- ■div class="relative w-screen h-screen overflow-hidden bg-slate-950 padding-4" :style="themeVars" -->
 
@@ -23,12 +23,14 @@
             <span v-if="isLocalEnv" class="demo-badge">(DEMO)</span>
         </h1>
 
-        <!-- ■復活Floor -->
-        <div
-            id="roomFloor"
-            class="room-floor-3d"
-            :class="floorClass"
-        ></div>
+        <!-- ■復活Floor（床は画面より大きい（幅1100px・下にはみ出す）ので、はみ出した分でスクロールしないよう、枠で切る） -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div
+                id="roomFloor"
+                class="room-floor-3d"
+                :class="floorClass"
+            ></div>
+        </div>
 
         <!-- Top Monitors -->
         <div class="top-monitors-row flex justify-evenly items-center flex-wrap gap-2">
