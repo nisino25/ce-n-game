@@ -512,40 +512,19 @@ export default {
             this.$router.push({ name: "LoginPage" });
             return;
         }
-        // 2. セッション有効期限のチェック
-        if (this.checkSessionExpired()) {
-            return;
-        }
-        // 3. 直叩き防止：URLに合言葉（?from=login）があるかチェックする
+        // 2. 直叩き防止：URLに合言葉（?from=login）があるかチェックする
         if (this.$route.query.from !== "login") {
             console.error("CreatureScan: URLの直叩き、または不正な経路からのアクセスです。");
             alert("正しい手順からアクセスしてください。");
             this.$router.push({ name: "ScanLogin" }); // またはホーム画面などへ
             return;
         }
-        // 4. 図鑑を開くとき、ログインした会員の情報を待たないように、先に読んでおく
+        // 3. 図鑑を開くとき、ログインした会員の情報を待たないように、先に読んでおく
         //    （モニタールームからの図鑑と同じ速さにするため。1件だけの読み取りで、写真を選んだときの読み取りを早めるだけ）
         getCurrentUser().catch(() => {});
     },
 
     methods: {
-        // ■追加：セッション有効期限のチェック用関数
-        checkSessionExpired() {
-            const lastActive = getSession("lastActiveTime");
-            if (lastActive) {
-                const diffDays = (Date.now() - Number(lastActive)) / (1000 * 60 * 60 * 24);
-                if (diffDays > 7) {
-                    removeSession("loginCenId");
-                    removeSession("myTeam");
-                    removeSession("playerData");
-                    alert("セッションの有効期限が切れました。再度ログインしてください。");
-                    this.$router.push({ name: "LoginPage" });
-                    return true;
-                }
-            }
-            return false;
-        },
-        
         // 戻るボタン：モニタールームから来たら、ログイン情報を消さずにモニタールームへ。会員ページから来たら、会員ページへ
         goBack() {
             if (this.returnsToMonitor) {
