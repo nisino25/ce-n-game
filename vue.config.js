@@ -1,6 +1,7 @@
 const { defineConfig } = require('@vue/cli-service')
 module.exports = defineConfig({
   transpileDependencies: true,
+  productionSourceMap: false, // 本番に .map を出さない（元のコードが読めないように）
 
   // ■docs/ のmdファイルを文字列として取り込む（ドキュメントページで表示するため）
   chainWebpack: config => {
@@ -31,6 +32,7 @@ module.exports = defineConfig({
 
     workboxPluginMode: 'GenerateSW',
     workboxOptions: {
+      sourcemap: false,
       // ■/manifest.json は、Service Worker に保存させない（会員ごとの内容を、関数から返すため）
       exclude: [/\.map$/, /manifest\.json$/],
       // ■アプリ本体の更新をすぐ反映させたいので、常に最新のnetwork優先＋古いキャッシュは自動破棄

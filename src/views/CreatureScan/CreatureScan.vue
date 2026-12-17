@@ -165,7 +165,7 @@
 
             <div v-else-if="phase === 'loading'" class="bg-white rounded-2xl shadow-sm p-10 text-center">
                 <div class="text-5xl mb-4 animate-bounce">🔬</div>
-                <p class="text-emerald-800 font-bold">{{ $t('AIが はんてい中…', 'Checking your photo…') }}</p>
+                <p class="text-emerald-800 font-bold">{{ $t('Dr.シートン・Dr.ドリトルが はんてい中…', 'Dr.Seton / Dr.Doc are checking your photo…') }}</p>
                 <p class="text-emerald-500 text-sm mt-2">{{ $t(`けいか ${judgeSeconds}秒`, `${judgeSeconds}s so far`) }}</p>
                 <p class="text-emerald-500 text-sm">{{ $t('ふつう 2〜7秒', 'usually 2 to 7 s') }}</p>
             </div>
@@ -209,7 +209,7 @@
         </div>
 
         <!-- カードのプレビュー・登録（「これをカードにする」を押したとき） -->
-        <div v-if="draftCard" class="fixed inset-0 z-50 bg-black/60 overflow-y-auto p-4">
+        <div v-if="draftCard" ref="draftOverlay" class="fixed inset-0 z-50 bg-black/60 overflow-y-auto p-4">
             <div class="mx-auto my-4 w-full max-w-lg bg-white rounded-2xl shadow-xl p-4">
 
                 <div class="flex items-center justify-between mb-4">
@@ -854,6 +854,10 @@ export default {
                     user: this.currentUser
                 });
                 this.draftStatus = "done";
+                // 登録の画面は長いので、スクロールしたままだと「できました」の画面の上が隠れる。上から見せる
+                this.$nextTick(() => {
+                    if (this.$refs.draftOverlay) this.$refs.draftOverlay.scrollTop = 0;
+                });
             } catch (error) {
                 console.error("カードの登録に失敗しました:", error);
                 this.draftMessage = "とうろくできませんでした。つうしんを確かめて、もういちどためしてね。";

@@ -375,7 +375,7 @@ export default {
                 sample: false,
                 hasLv4: !!star,
                 eatenCount,
-                title: slot.replace("aitest-", "AIテスト ") ,
+                title: slot.replace("aitest-", "Dr.テスト ") ,
                 short: star ? "★ レベル4 あり" : `食べられた ${eatenCount}こ`,
                 note: star ? "レベル4（★）が 生まれた 盤面の、そのまわり" : "この ゲームには レベル4が なかったので、食べられた マスが いちばん 多い ところ",
                 cols: SIZE,

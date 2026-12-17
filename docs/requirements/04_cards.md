@@ -65,7 +65,7 @@
 | フィールド | 型 | 例 | 用途 |
 |---|---|---|---|
 | `cardId` | string | `"higuma"` | どのカードか（`cards` への参照） |
-| `ownerUid` | string | `"1790250650104"` | 持ち主（`users/{uid}`） |
+| `ownerUid` | string | `"（会員のuid）"` | 持ち主（`users/{uid}`） |
 | `ownerName` | string | `"れお"` | カードの「発見者」表示用（取得時点の名前） |
 | `team` | string | `"earth"` | 取得したプレイヤーのチーム（`water` / `earth` / `air`）。カードの土・水・風の色 |
 | `obtainedAt` | timestamp | | 取得日時 |

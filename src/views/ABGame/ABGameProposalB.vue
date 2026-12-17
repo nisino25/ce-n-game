@@ -13,22 +13,6 @@
                 </div>
             </header>
 
-            <!-- Impact meters -->
-            <div v-if="phase !== 'intro'" class="grid grid-cols-2 gap-3 mb-6">
-                <div class="bg-white rounded-2xl p-3 shadow-sm border border-sky-100">
-                    <div class="text-xs font-bold text-sky-700 mb-1">{{ sideText.A.meter }}</div>
-                    <div class="h-2.5 bg-sky-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-sky-500 rounded-full transition-all duration-500" :style="{ width: impactAPercent + '%' }"></div>
-                    </div>
-                </div>
-                <div class="bg-white rounded-2xl p-3 shadow-sm border border-emerald-100">
-                    <div class="text-xs font-bold text-emerald-700 mb-1">{{ sideText.C.meter }}</div>
-                    <div class="h-2.5 bg-emerald-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" :style="{ width: impactCPercent + '%' }"></div>
-                    </div>
-                </div>
-            </div>
-
             <!-- Intro -->
             <div v-if="phase === 'intro'" class="bg-white rounded-3xl shadow-md p-8 text-center">
                 <img src="/images/ABGames/seibi_top.jpg" class="w-full max-w-sm mx-auto rounded-2xl mb-5">
@@ -62,10 +46,10 @@
                     <p class="text-gray-800 text-sm leading-relaxed">{{ currentQuestion.bComment }}</p>
                 </div>
 
-                <!-- ■1問目だけ：最初のタップまで「解決する方をタップ」を出す（動く指つき） -->
+                <!-- ■1問目だけ：最初のタップまで「せいかいをタップ」を出す（動く指つき） -->
                 <transition name="fade-up">
                     <div v-if="showTapHint" class="tap-hint mb-3 text-center">
-                        <p class="inline-block rounded-full bg-emerald-600 px-5 py-1.5 text-sm font-bold text-white shadow-md">解決する方をタップ！</p>
+                        <p class="inline-block rounded-full bg-emerald-600 px-5 py-1.5 text-sm font-bold text-white shadow-md">せいかいをタップ！</p>
                         <p class="tap-hint-finger text-3xl leading-none" aria-hidden="true">👇</p>
                     </div>
                 </transition>
@@ -104,7 +88,7 @@
                 </p>
 
                 <transition name="fade-up">
-                    <div v-if="phase === 'correct'" class="bg-white rounded-2xl shadow-md p-5 mt-5">
+                    <div v-if="phase === 'correct'" ref="answerBox" class="scroll-mt-3 bg-white rounded-2xl shadow-md p-5 mt-5 text-left">
                         <!-- ■正解のサマリー（管理画面で入れる）：画像・説明の上に出す。枠の見出しが「正解！」。空のときは従来の「正解！」バッジだけ出す -->
                         <div v-if="currentQuestion.summary" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
                             <p class="mb-1 text-xs font-bold text-emerald-700">正解！</p>
@@ -388,14 +372,6 @@ export default {
         // ■チャレンジの成功：全部の問題を、1回で正解した
         challengeSuccess() {
             return this.questions.length > 0 && this.firstTryCorrect >= this.questions.length;
-        },
-
-        impactAPercent() {
-            return Math.round((this.correctCountA / this.questions.length) * 100);
-        },
-
-        impactCPercent() {
-            return Math.round((this.correctCountC / this.questions.length) * 100);
         }
     },
 
@@ -432,11 +408,13 @@ export default {
                     this.correctCountC++;
                 }
 
-                // ■せいかいしたら、「次へ」ボタンが見えるところまでスクロール（説明が下に出るため）
+                // ■せいかいしたら、下に出る答えが見えるところまでスクロールする。
+                //   スマホは「正解！」の枠が上で切れないように、答えの先頭を画面の上に合わせる。広い画面は「次へ」ボタンを真ん中に
                 this.$nextTick(() => {
                     setTimeout(() => {
-                        const button = this.$refs.nextButton;
-                        if (button && button.scrollIntoView) button.scrollIntoView({ behavior: "smooth", block: "center" });
+                        const phone = window.matchMedia("(max-width: 639px)").matches;
+                        const target = phone ? this.$refs.answerBox : this.$refs.nextButton;
+                        if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: phone ? "start" : "center" });
                     }, 300);
                 });
 

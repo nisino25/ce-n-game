@@ -161,7 +161,6 @@ export default {
 
     mounted(){
         this.$nextTick(() => this.parts.forEach(part => this.showSelectedThumb(part.key, false)));
-        console.clear()
         this.loginCenId = getSession("loginCenId");
         this.initialCheck()
         // this.randomAll();
@@ -257,7 +256,6 @@ export default {
             // const snapshot = await db.collection("users")
             // .get();
             
-            // // console.log("All users:", snapshot.docs.map(doc => doc.data()));
             
             const snapshot = await db.collection("users")
                 .where("cenId","==",this.loginCenId)
@@ -266,7 +264,6 @@ export default {
             
             if(snapshot.empty){
                 this.hasInitialized = true;
-                console.log("No user found with cenId:", this.loginCenId);
                 return false;
             }
             
@@ -276,7 +273,6 @@ export default {
             const user = userDoc.data();
 
             this.playerName = user.name || "";
-            console.log("User found:", user);
             // const uid = userDoc.id;
             this.uid = userDoc.id;
 
@@ -301,7 +297,6 @@ export default {
             }
             this.avatarSvg = this.$buildAvatar(this.avatar);
 
-            console.log("Avatar loaded:", this.avatar);
                 
             this.hasInitialized = true;
 

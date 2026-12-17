@@ -52,9 +52,7 @@
                 <div class="grid gap-4 md:grid-cols-2">
                     <div v-for="s in ['A', 'C']" :key="s" class="rounded-xl border border-slate-200 p-3">
                         <p class="mb-2 text-sm font-black text-slate-700">選択肢 {{ s }}</p>
-                        <label class="block text-xs font-bold text-slate-600">上のメーターの文言</label>
-                        <input v-model="side.draft[s].meter" type="text" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="例：⚡ 自然を壊さないエネルギー">
-                        <label class="mt-2 block text-xs font-bold text-slate-600">写真の下の文言</label>
+                        <label class="block text-xs font-bold text-slate-600">写真の下の文言</label>
                         <input v-model="side.draft[s].choice" type="text" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="例：自然を壊さないエネルギー">
                         <label class="mt-2 block text-xs font-bold text-slate-600">選択肢の写真</label>
                         <img :src="sideImageSrc(s)" class="mt-1 h-28 w-full rounded-xl border border-slate-200 object-cover" alt="">

@@ -31,21 +31,16 @@ export default {
         };
     },
     mounted() {
-        console.log("=== LoginPage mounted ===");
-        console.log("現在のURL:", window.location.href);
-        console.log("検索パラメータ:", window.location.search);
         // 会員IDは、パス（/loginPage/会員ID）かクエリ（?cenId=会員ID）のどちらでも受け取る
         const cenId = this.$route.params.cenId || new URLSearchParams(
             window.location.search
         ).get("cenId");
-        console.log("取得した cenId:", cenId);
         if (!cenId) {
             // cenIdが無いときは、ce-n.orgへ飛ばさない。ログイン中ならホーム、そうでなければ会員IDの入力画面へ
             const loggedIn = getSession("loginCenId");
             this.$router.replace({ name: loggedIn ? "Home" : "BypassLogin" });
             return;
         }
-        console.log("cenIdがあります。会員確認を開始します");
         this.checkUser(cenId);
     },
     methods: {
@@ -63,11 +58,9 @@ export default {
             // 会員ごとに初回アクセスを判定
             const initKey = `ceN_initialized_${cenId}`;
             if (localStorage.getItem(initKey) === "true") {
-                console.log("前回のゲームを継続します");
                 return;
             }
             // 初回アクセス時のみ実行
-            console.log("初回アクセス：ゲームを初期化します");
             // 初期化処理は、会員別の保存データに対して実行します。
             // 全体の localStorage.clear() は使用しません。
             localStorage.setItem(initKey, "true");

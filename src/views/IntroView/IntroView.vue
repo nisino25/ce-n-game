@@ -114,16 +114,12 @@
         },
 
         mounted() {
-            // console.clear();
-            console.log("Introが受け取った cenId:", this.$route.query.cenId);
             // this.playerName = this.$route.query.name;
             // this.avatar = JSON.parse(this.$route.query.avatar);
             // this.avatarSvg = this.$buildAvatar(this.avatar);
             this.cenId = this.$route.query.cenId;
 
-            this.getTeamCounts().then(counts => {
-                console.log("Team counts:", counts);
-            });
+            this.getTeamCounts();
 
             this.resetTeams();
             this.loadYoutube();
@@ -351,7 +347,6 @@
                     setSession("playerData", JSON.stringify(latestUserData));
                     setSession("myTeam", this.potentialTeam); // 決定したチームをセット
                     setSession("loginCenId", this.cenId);
-                    console.log("既存会員のチームを更新しました:", userDoc.id, "チーム:", this.potentialTeam);
                     return;
                 }
 
@@ -383,7 +378,6 @@
                 setSession("playerData", JSON.stringify(userData));
                 setSession("myTeam", this.potentialTeam);
                 setSession("loginCenId", this.cenId);
-                console.log("新規アカウント作成:", uid, "チーム:", this.potentialTeam);
             },
 
             async getTeamCounts(){

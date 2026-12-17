@@ -240,6 +240,7 @@ import CollectionCard from "./CollectionCard.vue";
 import {
     getCurrentUser,
     getCardLibrary,
+    loadCardImage,
     fetchMyCardInstances,
     drawCard,
     addCardInstance,
@@ -330,7 +331,6 @@ export default {
 
     async mounted() {
         const cenId = getSession("loginCenId");
-        console.log("CaveEnd 会員ID:", cenId);
         if (!cenId) {
             console.error("CaveEndで会員IDを取得できません");
             alert(t("会員IDを取得できません。再ログインしてください。", "Could not get your member ID. Please log in again."));
@@ -342,7 +342,6 @@ export default {
         // ■データベースからカギ情報を読み込む
         try {
             this.caveKeys = await loadCaveKeys(cenId);
-            console.log("CaveEnd カギ情報:", this.caveKeys);
             this.keysLoaded = true;
         } catch (error) {
             console.error("カギ情報の読み込みに失敗しました:", error);
@@ -413,6 +412,8 @@ export default {
                 };
                 // ③ カードを抽選
                 const card = drawCard(this.library, areaId);
+                // 出たカードの写真は、宝箱が動いている間に読んでおく（開いたあとに写真が空にならないように）
+                const picture = card.image ? null : loadCardImage(card.cardId).catch(() => {});
                 // ④ カードをデータベースに保存
                 const saving = addCardInstance({
                     card,
@@ -428,6 +429,8 @@ export default {
                 playChestOpenSound();
                 await wait(600);
                 const instance = await saving;
+                // 写真が遅いときは、3秒で先に進む（読めしだい、あとから出る）
+                await Promise.race([picture, wait(3000)]);
 
                 this.currentCard = toDisplayCard(card, instance);
                 this.chestPhase = "open";
@@ -566,12 +569,12 @@ export default {
                 this.collection = instances
                     .filter(instance => libraryById[instance.cardId])
                     .sort((a, b) => (b.obtainedAt?.seconds || 0) - (a.obtainedAt?.seconds || 0))
-                    .map(instance => ({
+                    // ■{ ...カード } でコピーすると、出さないカードの写真まで読むので、足すほうで書く
+                    .map(instance => Object.assign(toDisplayCard(libraryById[instance.cardId], instance), {
                         instanceId: instance.instanceId,
                         obtainedFrom: instance.obtainedFrom || "", // ★ ここを追加して獲得元のエリア情報を保持させる
                         status: instance.status || "collection", 
-                        isUsed: instance.status && instance.status !== "collection",
-                        ...toDisplayCard(libraryById[instance.cardId], instance)
+                        isUsed: instance.status && instance.status !== "collection"
                     }));
             } catch (error) {
                 console.error("獲得カードの読み込みに失敗しました:", error);
@@ -668,11 +671,14 @@ export default {
     .wrap-whole-page{
         margin:0;font-family:sans-serif;height:100vh !important;
         display:flex;justify-content:center;align-items:center;flex-direction:column;
+        justify-content:safe center; /* 画面に入りきらないときは、上が切れないように上からならべる */
         background:radial-gradient(circle,#5b4732,#1d1711) !important;
-        /* ■スマートフォン揺れを抑える */
+        /* ■スマートフォン揺れを抑える（縦は、入りきらないときだけスクロール） */
         overflow-x: hidden;
-        overflow-y: hidden;
+        overflow-y: auto;
     }
+    /* ■高さが足りない画面でも、中身はつぶさない（宝箱がつぶれると、錠前が下のボタンに重なる） */
+    .wrap-whole-page > *{flex-shrink:0}
     #result{
         color:#fff;
         font-weight:900;
@@ -691,6 +697,10 @@ export default {
         /* 少し上から見下ろす視点にして、フタが奥に倒れる様子を見せる */
         perspective:700px;
         perspective-origin:50% -200px;
+    }
+    /* ■高さが低い画面（ノートPCなど）では、形を保ったまま宝箱を小さくする */
+    @media (max-height: 760px){
+        .chest{zoom:.75}
     }
     /* ■常にうっすら揺れて「押せる」ことが伝わるようにする（タッチ端末はhoverが効かないため） */
     .chest.phase-idle{animation:chest-bob 1.6s ease-in-out infinite}

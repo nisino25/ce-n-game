@@ -1,3 +1,4 @@
+import "./tailwind.css"; // 各画面の style より先に読み込む
 import { createApp } from "vue";
 import App from "./App.vue";
 import router from "./router";

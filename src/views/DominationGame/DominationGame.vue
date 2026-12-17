@@ -11,24 +11,23 @@
 
             <!-- Header: title + scoreboard -->
             <header class="app-header bg-white">
-                <div class="max-w-[1500px] mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
-                    <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-                        <h1 class="text-base sm:text-lg font-bold leading-tight text-slate-700">{{ $t('陣取り', 'Territory') }}<br>{{ $t('ゲーム', 'Game') }}</h1>
+                <div class="max-w-[1500px] mx-auto px-3 py-2 sm:px-4 sm:py-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-3">
+                        <h1 class="order-1 whitespace-nowrap text-base sm:text-lg font-bold leading-tight text-slate-700">{{ $t('陣取りゲーム', 'Territory Game') }}</h1>
 
                         <button
-                            class="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-full pl-3 pr-2.5 py-1 font-mono font-bold tracking-wider text-slate-600 transition"
+                            class="order-4 sm:order-2 flex min-w-0 flex-1 sm:flex-none items-center gap-1 whitespace-nowrap text-[11px] sm:text-xs bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-full px-2.5 py-1.5 font-mono font-bold text-slate-600 transition"
                             :title="roomLabelText() ? '' : $t('クリックでコピー', 'Click to copy')"
                             @click="roomLabelText() ? null : copyRoomCode()"
                         >
                             <span class="text-slate-400">{{ roomLabelText() ? '📍' : $t('🔑ルーム', '🔑Room') }}</span>
-                            <span class="whitespace-pre-line text-left leading-tight">{{ roomLabelText() || roomCode }}</span>
+                            <span class="min-w-0 truncate text-left">{{ (roomLabelText() || roomCode).replace(/\n/g, ' ') }}</span>
                             <span v-if="roomLabelText()"></span>
                             <span v-else-if="roomCodeCopied" class="text-emerald-600 font-sans font-normal">{{ $t('コピーしました！', 'Copied!') }}</span>
                             <span v-else class="text-slate-400 font-sans font-normal">📋</span>
                         </button>
 
                         <!-- ■ヘッダーの右はし：？（説明をモーダルで）／🔍（盤面ぜんたい、スマホのみ） -->
-                        <div class="ml-auto flex flex-none items-center gap-1.5 sm:gap-2">
+                        <div class="order-2 sm:order-3 ml-auto flex flex-none items-center gap-1.5 sm:gap-2">
                             <button class="header-tool" :aria-label="sfxMuted ? $t('効果音をつける', 'Turn sound on') : $t('効果音を消す', 'Turn sound off')" @click="toggleSfx">{{ sfxMuted ? '🔇' : '🔊' }}</button>
                             <button class="header-tool" :aria-label="$t('地形・レベルの説明を見る', 'Show terrain and level guide')" @click="isShowingTuorial = true">?</button>
                             <button
@@ -40,11 +39,13 @@
                                 🔍
                             </button>
                         </div>
-
-                    </div>
+                        <span class="order-3 w-full sm:hidden" style="margin-top:-6px"></span>
+                        <p v-if="gameState === 'playing'" class="order-5 flex-none whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold text-amber-700">
+                            🎯 {{ $t('先に' + targetScore + '点で勝利', 'First to ' + targetScore) }}<span v-if="!spectator && pointsLeft > 0" class="ml-1 hidden font-normal sm:inline">{{ $t('あと' + pointsLeft, pointsLeft + ' to go') }}</span>
+                        </p>
 
                     <!-- ■チーム名と点数は、スマホでも必ず1行（3チームが横一列）。スマホでは「風 0点」のように短くする -->
-                    <div class="flex w-full flex-nowrap gap-1.5 sm:w-auto sm:gap-2">
+                    <div class="order-6 sm:order-4 flex w-full flex-nowrap gap-1.5 sm:ml-auto sm:w-auto sm:gap-2">
                         <div
                             v-for="player in players"
                             :key="player.id"
@@ -83,7 +84,7 @@
 
             <div class="app-body">
             <div ref="mainArea" class="app-main">
-            <div class="max-w-[1500px] mx-auto px-1.5 py-2 sm:p-4 flex flex-col lg:flex-row gap-3 sm:gap-4 items-start">
+            <div class="max-w-[1500px] mx-auto px-1.5 py-0 sm:p-4 flex flex-col lg:flex-row gap-0 sm:gap-4 items-start">
 
                 <!-- Board（スマホでは、枠をなくして画面いっぱいに。縦長の盤面にして、マスを大きくする） -->
                 <div class="board-wrap flex-1 w-full bg-white rounded-xl shadow-sm border border-slate-200 p-3 overflow-auto">
@@ -146,7 +147,7 @@
                         <template v-if="currentPlayer.isAI">
                             <div class="flex items-center gap-2 text-slate-500 text-sm py-6 justify-center">
                                 <span class="text-2xl">🤖</span>
-                                <span v-if="aiOnlyMode">{{ $t('AIが あそんでいます（見るだけ）', 'AI is playing (watch only)') }}</span>
+                                <span v-if="aiOnlyMode">{{ $t('Dr.シートン・Dr.ドリトルが あそんでいます（見るだけ）', 'Dr.Seton / Dr.Doc are playing (watch only)') }}</span>
                                 <span v-else>{{ $t(currentPlayer?.name + 'が手を考えています…', teamShortName(currentPlayer?.name) + ' is thinking…') }}</span>
                             </div>
                         </template>
@@ -154,7 +155,7 @@
                             <div class="flex items-center gap-2 mb-3">
                                 <div class="w-5 h-5 rounded-md flex-none" :style="{ background: currentPlayer?.color }"></div>
                                 <span class="font-bold text-sm">{{ teamShortName(currentPlayer?.name) }}</span>
-                                <button v-if="testMode" class="test-card-button" @click="showTestCards = true">🧪 {{ $t('デモ', 'Demo') }}</button>
+                                <button v-if="testMode" class="test-card-button" aria-label="デモ（カードを足す）" @click="showTestCards = true">✏️</button>
                                 <span class="text-sm text-slate-500 ml-auto">{{ currentPlayer?.score }}{{ $t('点', ' pts') }}</span>
                             </div>
 
@@ -166,8 +167,20 @@
                             </div>
 
                             <div class="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+                                <div class="hand-filter hand-filter-light">
+                                    <button
+                                        v-for="item in handTierCounts()"
+                                        :key="item.tier"
+                                        type="button"
+                                        class="hand-filter-button"
+                                        :class="{ active: handTier === item.tier }"
+                                        :aria-pressed="handTier === item.tier"
+                                        :disabled="!item.count"
+                                        @click="toggleHandTier(item.tier)"
+                                    >{{ $t('レベル', 'Lv') }}{{ item.tier }}<b>{{ item.count }}</b></button>
+                                </div>
                                 <div
-                                    v-for="group in groupHandByTier(hands[currentPlayerId])"
+                                    v-for="group in shownHandGroups()"
                                     :key="group.tier"
                                 >
                                     <div class="text-[11px] font-bold text-slate-400 mb-1">Lv{{ group.tier }}</div>
@@ -231,11 +244,18 @@
                             🏳 {{ $t('まけました', 'I resign') }}
                         </button>
                         <button
+                            v-if="resultView"
                             class="px-2 py-2.5 rounded-lg border border-rose-300 bg-rose-100 hover:bg-rose-200 text-sm font-medium transition"
-                            :class="{ 'back-glow': mustSkip }"
                             @click="backFromGame()"
                         >
                             {{ backLabelText() }}
+                        </button>
+                        <button
+                            v-else
+                            class="return-gate px-2 py-2.5 rounded-full text-sm font-bold"
+                            @click="backToMonitorRoom()"
+                        >
+                            ◉ {{ $t('帰還ゲート', 'Return gate') }}
                         </button>
                     </div>
                 </div>
@@ -248,14 +268,27 @@
                 <!-- ■あなたの手札（ほかの部分と見分けがつくよう、枠・タイトルつきの別のエリア） -->
                 <div v-if="!spectator" class="dock-panel dock-hand-panel">
                     <div class="dock-panel-title">
-                        <span>🃏 {{ $t('あなたのカード', 'Your cards') }}</span>
-                        <button v-if="testMode && !spectator" class="test-card-button" @click="showTestCards = true">🧪 {{ $t('デモ', 'Demo') }}</button>
+                        <span class="hand-title whitespace-nowrap">🃏 {{ $t('手札', 'Hand') }}</span>
+                        <!-- ■レベルで絞るボタン（右の数字は、そのレベルの枚数）。もう一度押すと、ぜんぶにもどる -->
+                        <span class="hand-filter">
+                            <button
+                                v-for="item in handTierCounts()"
+                                :key="item.tier"
+                                type="button"
+                                class="hand-filter-button"
+                                :class="{ active: handTier === item.tier }"
+                                :aria-pressed="handTier === item.tier"
+                                :disabled="!item.count"
+                                @click="toggleHandTier(item.tier)"
+                            >{{ $t('レベル', 'Lv') }}{{ item.tier }}<b>{{ item.count }}</b></button>
+                        </span>
+                        <button v-if="testMode && !spectator" class="test-card-button" aria-label="デモ（カードを足す）" @click="showTestCards = true">✏️</button>
                         <button v-if="!spectator" class="cave-jump-button" @click="goToCave">⛏ {{ $t('洞窟へ', 'To the cave') }}</button>
                         <span v-if="gameState === 'playing' && currentPlayer && currentPlayer.isAI && !aiOnlyMode" class="dock-note">🤖 {{ $t(currentPlayer.name + 'が 考えているよ…', teamShortName(currentPlayer.name) + ' is thinking…') }}</span>
                         <span v-else-if="selectedCard" class="dock-note dock-note-ok">{{ $t('「' + selectedCard.label + '」→ きいろい マスに おけるよ', 'Place ' + cardLabel(selectedCard) + ' on a yellow tile') }}</span>
                     </div>
                     <div v-if="gameState === 'playing' && currentPlayer && !currentPlayer.isAI" class="dock-hand">
-                        <template v-for="group in groupHandByTier(hands[currentPlayerId])" :key="group.tier">
+                        <template v-for="group in shownHandGroups()" :key="group.tier">
                             <button
                                 v-for="card in group.cards"
                                 :key="card.id"
@@ -263,7 +296,7 @@
                                 :class="[areaBadgeClass(card, currentPlayerId), { 'chip-dim': !isPlaceable(card) }]"
                                 @click="previewCard(card, currentPlayerId)"
                             >
-                                <span class="dock-lv">{{ group.tier }}</span>{{ cardLabel(card) }}<small>×{{ card.holdingCount }}</small>
+                                <span class="dock-lv">L{{ group.tier }}</span>{{ cardLabel(card) }}<small>×{{ card.holdingCount }}</small>
                             </button>
                         </template>
                         <span v-if="!hands[currentPlayerId] || hands[currentPlayerId].length === 0" class="dock-empty">{{ $t('カードがありません', 'No cards') }}</span>
@@ -289,8 +322,11 @@
                         >
                             🏳 {{ $t('まけました', 'I resign') }}
                         </button>
-                        <button class="dock-button dock-button-back" :class="{ 'back-glow': mustSkip }" @click="backFromGame()">
+                        <button v-if="resultView" class="dock-button dock-button-back" @click="backFromGame()">
                             {{ backLabelText() }}
+                        </button>
+                        <button v-else class="dock-button return-gate" @click="backToMonitorRoom()">
+                            ◉ {{ $t('帰還ゲート', 'Return gate') }}
                         </button>
                     </div>
                 </div>
@@ -338,7 +374,7 @@
                     <p v-else-if="rewardState === 'pending'" class="mb-2 text-sm font-bold text-amber-600">{{ $t('テラを もらっているよ…', 'Receiving your Tera…') }}</p>
                     <p v-else-if="rewardState === 'error'" class="mb-2 text-sm font-bold text-red-500">{{ $t('テラを もらえなかったよ（ネットを たしかめて、あとで もういちど）', "Could not receive Tera (check your connection and try again later)") }}</p>
                     <p v-else-if="isSlotGame() && !isTestPlace() && finishedResult && finishedResult.resigned" class="mb-2 text-xs font-bold text-slate-500">{{ $t('まけましたの ときは、テラは もらえないよ', "No Tera if you resign") }}</p>
-                    <p v-else-if="isTestPlace()" class="mb-2 text-xs font-bold text-violet-600">🧪 {{ $t('AIテスト：テラは もらえないよ。けっかは 地図の 色（勝率）に のこるよ', 'AI test: no Tera. The result stays on the map as the color (win rate)') }}</p>
+                    <p v-else-if="isTestPlace()" class="mb-2 text-xs font-bold text-violet-600">🧪 {{ $t('Dr.テスト：テラは もらえないよ。けっかは 地図の 色（勝率）に のこるよ', 'Dr. test: no Tera. The result stays on the map as the color (win rate)') }}</p>
                     <p v-else-if="isSlotGame() && finishedResult" class="mb-2 text-xs font-bold text-slate-500">{{ $t('てんすうぶんの テラ ＋ ' + rankRewardText + ' もらえるよ', 'Tera for your score + ' + rankRewardText) }}</p>
                     <p v-if="isSlotGame() && !isTestPlace() && finishedResult && !finishedResult.humanWon" class="mb-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">
                         {{ $t('Dr.シートン・Dr.ドリトルが かったので、この ばしょは 色が つかないよ。ほかの人も、もういちど ちょうせん できるよ', 'Dr.Seton / Dr.Doc won, so this place stays uncolored. Others can try again.') }}
@@ -461,10 +497,10 @@
         >
             <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
                 <p class="mb-1 text-xl font-black">{{ $t('どっちで あそぶ？', 'How do you want to play?') }}</p>
-                <p class="mb-5 text-sm text-slate-600">{{ $t('AIに まかせると、どんどん すすむよ（ぜんぶ見るだけ）', 'If the AI plays, the game moves fast (watch only)') }}</p>
+                <p class="mb-5 text-sm text-slate-600">{{ $t('Dr.シートン・Dr.ドリトルに まかせると、どんどん すすむよ（ぜんぶ見るだけ）', 'If Dr.Seton / Dr.Doc play, the game moves fast (watch only)') }}</p>
                 <div class="flex flex-col gap-2">
                     <button class="rounded-xl bg-emerald-500 px-4 py-3 font-bold text-white hover:bg-emerald-600" @click="chooseMode(false)">🧑 {{ $t('じぶんで あそぶ', 'Play myself') }}</button>
-                    <button class="rounded-xl bg-violet-500 px-4 py-3 font-bold text-white hover:bg-violet-600" @click="chooseMode(true)">🤖 {{ $t('AIに ぜんぶまかせる', 'Let the AI play') }}</button>
+                    <button class="rounded-xl bg-violet-500 px-4 py-3 font-bold text-white hover:bg-violet-600" @click="chooseMode(true)">🤖 {{ $t('Dr.シートン・Dr.ドリトルに ぜんぶまかせる', 'Let Dr.Seton / Dr.Doc play') }}</button>
                 </div>
             </div>
         </div>
@@ -574,6 +610,19 @@
             </div>
         </div>
 
+        <!-- ■自分のカードが なくなった：洞窟へ さがしに行くか、ここで おわるか -->
+        <div v-if="outOfCards && !showCaveConfirm" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+            <div class="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-xl" role="dialog" aria-modal="true" :aria-label="$t('カードが なくなったよ', 'You are out of cards')">
+                <p class="text-3xl">🃏</p>
+                <p class="mt-2 text-base font-black text-slate-700">{{ $t('カードが なくなったよ', 'You are out of cards') }}</p>
+                <p class="mt-1 text-xs font-bold text-slate-500">{{ $t('洞窟で カードを さがすか、ここで おわるかを えらんでね', 'Look for cards in the cave, or finish here') }}</p>
+                <div class="mt-4 flex gap-3">
+                    <button class="flex-1 rounded-xl border border-slate-300 bg-slate-100 py-2.5 font-black text-slate-600" @click="finishHere()">{{ $t('ここで おわる', 'Finish') }}</button>
+                    <button class="flex-1 rounded-xl bg-amber-500 py-2.5 font-black text-white" @click="goToCave">{{ $t('洞窟へ', 'To the cave') }}</button>
+                </div>
+            </div>
+        </div>
+
         <!-- ■洞窟へ行く前の確認（ブラウザの確認ダイアログの代わり）。外側を押すと、やめる -->
         <div v-if="showCaveConfirm" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" @click.self="showCaveConfirm = false">
             <div class="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-xl" role="dialog" aria-modal="true" :aria-label="$t('洞窟へ いきますか？', 'Go to the cave?')">
@@ -582,7 +631,7 @@
                 <p class="mt-1 text-xs font-bold text-slate-500">{{ $t('洞窟の ぼうけんに いくよ', 'Off to a cave adventure') }}</p>
                 <div class="mt-4 flex gap-2">
                     <button class="flex-1 rounded-xl border border-slate-300 bg-slate-100 py-2.5 font-black text-slate-600" @click="showCaveConfirm = false">{{ $t('いいえ', 'No') }}</button>
-                    <button class="flex-1 rounded-xl bg-amber-500 py-2.5 font-black text-white" @click="goCaveNow">{{ $t('いく', 'Go') }}</button>
+                    <button class="flex-1 rounded-xl bg-amber-500 py-2.5 font-black text-white" @click="goCaveNow">{{ $t('進む', 'Go') }}</button>
                 </div>
             </div>
         </div>
@@ -699,6 +748,7 @@ import { addPoints } from '@/utils/points.js';
 import { isTestMode } from '@/utils/env.js';
 import {
     fetchCardLibrary,
+    getCardLibrary,
     getCurrentUser,
     cardRegions,
     toDisplayCard,
@@ -722,6 +772,9 @@ const AI_SMART_RATE = 0.75
 
 // ■黒いマス（未開発地）の「かんきょうチャレンジ」（ABゲーム2問）に成功したときの、ゲーム内の点数（仮の数）
 const AB_CHALLENGE_POINTS = 2
+
+// ■この点数に 先に とどいたチームの かち（ゲームが おわる）
+const TARGET_SCORE = 40
 
 // ■地形の名前（チャレンジ成功でなおる地形の案内に使う）
 const AREA_NAMES = { town: '町', forest: '森', dirt: '土', river: '川', sea: '海' }
@@ -880,6 +933,7 @@ export default {
         dominationMode: 'loading',
 
         selectedCard: null,
+        handTier: null, // 手札をレベルで絞る（null＝ぜんぶ）
         modalCard: null,
 
         isPreviewing: false,
@@ -1289,9 +1343,9 @@ export default {
             if (!this.cardLibrary.length) this.cardLibrary = await fetchCardLibrary().catch(() => [])
             this.resultView = true
             this.spectator = true
-            this.savedPlace = { city: 'aitest', cityName: data.slot.cityName || 'AIテスト', spotId: data.slot.spotId, spotName: data.slot.spotName, habitat: data.slot.habitat, gameNo: data.slot.gameNo, test: true }
+            this.savedPlace = { city: 'aitest', cityName: data.slot.cityName || 'Dr.テスト', spotId: data.slot.spotId, spotName: data.slot.spotName, habitat: data.slot.habitat, gameNo: data.slot.gameNo, test: true }
             try { localStorage.setItem('dominationPlace', JSON.stringify(this.savedPlace)) } catch (e) { /* 保存できなくても、このあいだは有効 */ }
-            this.slotOwner = { uid: '', name: 'AIテスト', team: TEAM_NAME_BY_ID[data.humanPlayerId] || 'air' }
+            this.slotOwner = { uid: '', name: 'Dr.テスト', team: TEAM_NAME_BY_ID[data.humanPlayerId] || 'air' }
 
             const seed = this.spotSeed(data.slot.spotId, data.slot.gameNo || 1)
             const tiles = generateSpotBoard(data.slot.habitat, { rows: this.rows, cols: this.cols, seed })
@@ -1669,7 +1723,7 @@ export default {
             const [library, savedLoaded, instances, slotContext] = await Promise.all([
                 this.cardLibrary.length
                     ? Promise.resolve(this.cardLibrary)
-                    : fetchCardLibrary().catch(e => {
+                    : getCardLibrary().catch(e => {
                         console.error('カードライブラリの読み込みに失敗しました', e)
                         return []
                     }),
@@ -1680,7 +1734,13 @@ export default {
                 }),
                 slot ? this.fetchSlotContext() : Promise.resolve(null)
             ])
-            this.cardLibrary = library.filter(isPlayableCard)
+            // ■洞窟や宝箱で読んだ一覧を使い回すので、もどってくるときは速い。
+            //   持っているカードが一覧に無いとき（あとからスキャンで増えた等）だけ、読み直す
+            const knownIds = new Set(library.map(card => card.cardId))
+            const latest = instances.some(instance => !knownIds.has(instance.cardId))
+                ? await getCardLibrary(true).catch(() => library)
+                : library
+            this.cardLibrary = latest.filter(isPlayableCard)
 
             let loaded = savedLoaded
 
@@ -1777,6 +1837,18 @@ export default {
 
             return base
         },
+        reachedTarget() {
+            return this.players.some(p => p.score >= TARGET_SCORE)
+        },
+        finishHere() {
+            this.finishGame()
+            this.saveGame()
+        },
+        // ■だれが スキップしたかを 知らせる
+        announceSkip() {
+            const team = this.currentPlayer?.name
+            if (team) this.showToast(t(`${this.teamShortName(team)}チームは スキップしました`, `${this.teamShortName(team)} team skipped`), true)
+        },
         goToNextPlayer() {
             if (!this.players.length) return
             this.currentType = null
@@ -1789,9 +1861,9 @@ export default {
             const nextIndex = (currentIndex + 1) % this.players.length
             this.currentPlayerId = this.players[nextIndex].id
 
-            // check if everyones hand is empty
+            // 目標の点に とどいたチームが いる、または 全員のカードが なくなったら おわる
             const allEmpty = this.players.every(p => this.hands[p.id].length === 0)
-            if (allEmpty) {
+            if (allEmpty || this.reachedTarget()) {
                 this.finishGame()
             } else if (this.gameState === 'playing' && !this.players[nextIndex].isAI) {
                 setTimeout(() => sfx.turn(), 250) // 自分の番になった合図
@@ -2214,6 +2286,19 @@ export default {
                 this.sortHandByTier(hand)
             );
         },
+        handTierCounts() {
+            const hand = this.hands[this.currentPlayerId] || []
+            return [1, 2, 3, 4].map(tier => ({ tier, count: hand.filter(card => card.tier === tier).length }))
+        },
+        toggleHandTier(tier) {
+            this.handTier = this.handTier === tier ? null : tier
+        },
+        shownHandGroups() {
+            const groups = this.groupHandByTier(this.hands[this.currentPlayerId] || [])
+            const picked = groups.filter(group => group.tier === this.handTier)
+            // 選んだレベルを使い切ったときは、ぜんぶ出す
+            return picked.length ? picked : groups
+        },
         groupHandByTier(hand) {
             const map = new Map();
 
@@ -2420,6 +2505,7 @@ export default {
                 this.finishGame()
                 return
             }
+            this.announceSkip()
             this.goToNextPlayer()
             this.saveGame()
             this.maybeTriggerAI()
@@ -2502,6 +2588,10 @@ export default {
                 const area = this.developedAreaFor(tile) // となりあうマスの、適当な1つと同じ地形
                 tile.area = area
                 this.currentPlayer.score += AB_CHALLENGE_POINTS
+                if (this.reachedTarget()) {
+                    this.finishHere()
+                    return
+                }
                 this.fixedTileId = tile.id
                 this.selectedCard = null
                 this.updateValidTiles()
@@ -2696,6 +2786,7 @@ export default {
                     return
                 }
 
+                this.announceSkip()
                 this.goToNextPlayer()
                 this.saveGame()
                 this.maybeTriggerAI()
@@ -2747,7 +2838,6 @@ export default {
 
     },
     async mounted() {
-        console.clear()
 
         // スマホは、画面をタップしたあとでないと音が出ないので、最初のタップで音を使える状態にする
         window.addEventListener('pointerdown', () => sfx.unlock(), { once: true })
@@ -2773,6 +2863,20 @@ export default {
         ABGameProposalB
     },
     computed: {
+        targetScore() {
+            return TARGET_SCORE
+        },
+        pointsLeft() {
+            const me = this.players.find(p => p.id === this.humanPlayerId)
+            return me ? TARGET_SCORE - me.score : 0
+        },
+        // ■自分の番で、手札が 0まい（ほかのチームには まだある）
+        outOfCards() {
+            if (this.gameState !== 'playing' || this.spectator || this.resultView || this.showChallenge) return false
+            if (this.currentPlayerId !== this.humanPlayerId) return false
+            const mine = this.hands[this.humanPlayerId]
+            return !!mine && mine.length === 0 && Object.values(this.hands).some(hand => hand.length > 0)
+        },
         // あそびかたの画面で使う言語（この画面だけの切り替えがあれば、それを使う）
         effTutorialLang() {
             return this.tutorialLang || getLang()
@@ -2831,7 +2935,8 @@ export default {
                 {
                     title: this.tt('おわり', 'The end'),
                     lines: [
-                        this.tt('カードが なくなる・ぜんいんが スキップ・「まけました」で おわり。', 'The game ends when cards run out, everyone skips, or someone resigns.'),
+                        this.tt(`先に ${TARGET_SCORE}点を とったチームの かち。`, `The first team to reach ${TARGET_SCORE} pts wins.`),
+                        this.tt('カードが なくなる・ぜんいんが スキップ・「まけました」でも おわり。', 'The game also ends when cards run out, everyone skips, or someone resigns.'),
                         this.tt('1〜3位は テラが もらえる。', '1st to 3rd earn Tera.')
                     ]
                 }
@@ -3016,6 +3121,15 @@ export default {
     touch-action: manipulation; /* スマホでダブルタップして拡大しないように */
 }
 
+/* ■帰還ゲート（モニタールームへ帰る）：洞窟の「ダンジョン出口」と同じ、緑に光るゲート */
+.return-gate{
+    background: rgba(0, 40, 0, .92);
+    border: 2px solid #00ff00;
+    border-radius: 999px;
+    color: #00ff00;
+    box-shadow: 0 0 8px rgba(0, 255, 0, .6), inset 0 0 8px rgba(0, 255, 0, .4); /* 光らせるだけで、点滅はさせない */
+}
+
 /* ■黒いマスをなおしたばかりのマス：ピコンと光らせる（番がうつったら消える） */
 .fixed-tile-pulse{ animation: fixed-tile-pulse 1.2s ease-in-out infinite; }
 @keyframes fixed-tile-pulse {
@@ -3083,6 +3197,7 @@ export default {
           min-height: 0;
           overflow-y: auto;
           -webkit-overflow-scrolling: touch;
+          overscroll-behavior: none; /* 端まで行ったあと、引っぱって余白が出ないようにする */
       }
   }
 
@@ -3229,6 +3344,44 @@ export default {
       background: #1e293b;
       border: 1px solid #475569;
   }
+  .hand-filter{
+      display: inline-flex;
+      gap: 3px;
+  }
+  .hand-filter-button{
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 3px 1px 6px;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 800;
+  }
+  .hand-filter-button b{
+      min-width: 15px;
+      padding: 0 3px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.18);
+      font-size: 10px;
+  }
+  .hand-filter-button.active{ background: #facc15; border-color: #facc15; color: #111827; }
+  .hand-filter-button:disabled{ opacity: .35; }
+  .hand-filter-light .hand-filter-button{ background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+  .hand-filter-light .hand-filter-button b{ background: #cbd5e1; }
+  .hand-filter-light .hand-filter-button.active{ background: #facc15; border-color: #eab308; }
+  /* ■スマホでは、絞り込み・デモ・「洞窟へ」を 1行に おさめる（「手札」の文字は 出さない） */
+  @media (max-width: 480px){
+      .game-dock .dock-panel-title{ gap: 3px; }
+      .game-dock .hand-title{ display: none; }
+      .game-dock .hand-filter{ gap: 2px; }
+      .game-dock .hand-filter-button{ gap: 2px; padding: 2px 2px 2px 4px; font-size: 10px; white-space: nowrap; }
+      .game-dock .hand-filter-button b{ min-width: 13px; padding: 0 2px; font-size: 9px; }
+      .game-dock .test-card-button{ padding: 1px 4px; }
+      .game-dock .cave-jump-button{ padding: 1px 6px; white-space: nowrap; }
+  }
   .dock-panel-title{
       display: flex;
       align-items: center;
@@ -3281,9 +3434,10 @@ export default {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 16px;
+      min-width: 20px;
       height: 16px;
-      border-radius: 50%;
+      padding: 0 3px;
+      border-radius: 5px;
       background: rgba(15, 23, 42, 0.75);
       font-size: 10px;
       font-weight: 800;

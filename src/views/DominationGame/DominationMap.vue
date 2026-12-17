@@ -548,7 +548,7 @@ L.tileLayer(
             this.kyotoMarker = cityMarker([35.0116, 135.7681], t("京都市", "Kyoto"), () => this.startKyoto(), 64);
             // ■AIテストエリア（テストモードのときだけ）：平塚・釧路とは別に、AIとの試しのゲームを、何回でも遊べる
             // 開発用のAIテストのふだは、ほかの街と重ならないように、ずっと上に出す
-            if (isTestMode()) this.testMarker = cityMarker([37.5, 134.5], t("🧪 AIテスト", "🧪 AI test"), () => this.startAiTest(), 0, 300);
+            if (isTestMode()) this.testMarker = cityMarker([37.5, 134.5], t("🧪 Dr.テスト", "🧪 Dr. test"), () => this.startAiTest(), 0, 300);
         },
 
 
@@ -883,7 +883,7 @@ L.tileLayer(
             if (this.isAiTest) return info.state === "won" ? t(`${winner}チームが かった（もういちど あそべる）`, `${winnerEn} team won (you can play again)`) : t("あそべるよ", "Ready to play");
             if (info.state === "mine") return t("つづきから あそぶ", "Continue playing");
             if (info.state === "other") return t(`${info.ownerName ? info.ownerName + "さんが " : "ほかの人が "}あそび中 👀 観戦できるよ`, `${info.ownerName ? info.ownerName + " is playing" : "Someone else is playing"} 👀 You can watch`);
-            if (info.state === "aiwon") return t("AIが かったよ（もういちど あそべる）", "The AI won (you can play again)");
+            if (info.state === "aiwon") return t("Dr.シートン・Dr.ドリトルが かったよ（もういちど あそべる）", "Dr.Seton / Dr.Doc won (you can play again)");
             if (info.state === "won") return t(`${winner}チームが かったよ 👀 観戦できるよ`, `${winnerEn} team won 👀 You can watch`);
             return t("あそべるよ", "Ready to play");
         },

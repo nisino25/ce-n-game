@@ -25,7 +25,7 @@
 
         <div class="image">
             <img v-if="card.icon" :src="card.icon" :alt="card.name" loading="lazy" :style="imageStyle || null">
-            <div v-else class="no-image">🐾</div>
+            <div v-else class="no-image">{{ card.iconLoading ? '…' : '🐾' }}</div>
         </div>
 
         <div class="name">{{ tl(card.name, card.nameEn || card.name) }}</div>

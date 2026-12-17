@@ -2,6 +2,7 @@
     <div
     ref="room"
     class="monitor-room relative w-screen h-screen bg-slate-950 padding-4"
+    :class="['frame-' + frameStyle, 'door-' + doorStyle, 'title-' + titleStyle]"
     :style="[themeVars, { overflowX: 'hidden', overflowY: scrollLocked ? 'hidden' : 'auto' }]"
     >
     <!-- ■div class="relative w-screen h-screen overflow-hidden bg-slate-950 padding-4" :style="themeVars" -->
@@ -18,7 +19,7 @@
 
         <!-- Title -->
         <h1 class="m-4 room-title font-bold tracking-wider">
-            SECRET BASE<br>CONTROL ROOM
+            <span class="title-text">SECRET BASE<br>CONTROL ROOM</span>
             <!-- ■手元の開発環境のときだけDEMOと出して、本番と見分けられるようにする -->
             <span v-if="isLocalEnv" class="demo-badge">(DEMO)</span>
         </h1>
@@ -37,8 +38,9 @@
         <div class="top-monitors-row flex justify-evenly items-center flex-wrap gap-2">
             <!-- Planet -->
             <div class="monitor monitor-globe">
+                <span class="hud" aria-hidden="true"></span>
                 <div class="flex flex-col items-center">
-                    <div class="text-6xl animate-bounce my-4">🌍</div>
+                    <div class="globe-bounce text-6xl mt-2 mb-3">🌍</div>
 
                     <!-- ■平塚エリアの「かんりょうりつ」：チームごとに、平塚のゲーム（全部で{{ hiratsukaSlotTotal }}か所ぶん）のうち、勝ったゲームの割合（実際の結果） -->
                     <div class="text-xs">
@@ -53,6 +55,7 @@
                 class="monitor monitor-cave"
                 @click="changeMode('cave-adventure/cave-entrance')"
             >
+                <span class="hud" aria-hidden="true"></span>
                 {{ $t('洞窟探検', 'Cave Exploration') }}
             </button>
 
@@ -68,6 +71,7 @@
                 :class="{ offline: cardCountsLoaded && personalCards < minCardsForWild }"
                 @click="goWild"
             >
+                <span class="hud" aria-hidden="true"></span>
                 {{ wildChecking ? $t("確認中…", "Checking…") : $t("すみかにもどそう！", "Back to our hideout!") }}
             </button>
 
@@ -77,6 +81,7 @@
                 class="monitor monitor-team"
                 @click="goTeamRoom"
             >
+                <span class="hud" aria-hidden="true"></span>
                 <template v-if="myTeam">
 
                     <div class="text-center">
@@ -176,6 +181,41 @@
         </details>
         </Teleport>
 
+        <!-- ■管理者だけ：枠と扉のデザインを、その場で切りかえて見くらべる（この端末にだけ覚える） -->
+        <Teleport to="body">
+            <template v-if="isAdmin">
+                <button
+                    v-if="!designOpen"
+                    type="button"
+                    class="fixed bottom-4 left-4 z-[450] rounded-xl border border-dashed border-yellow-400/60 bg-black/80 px-3 py-2 text-xs font-bold text-yellow-300"
+                    @click="designOpen = true"
+                >🎨 デザイン</button>
+                <div
+                    v-else
+                    class="fixed bottom-2 left-1/2 z-[450] w-[94vw] max-w-md -translate-x-1/2 rounded-xl border border-dashed border-yellow-400/60 bg-black/90 p-3 text-left"
+                >
+                    <div class="mb-2 flex items-center justify-between">
+                        <p class="text-xs font-bold text-yellow-300">🎨 デザイン（この端末だけに反映）</p>
+                        <button type="button" class="px-2 text-yellow-200" aria-label="とじる" @click="designOpen = false">✕</button>
+                    </div>
+                    <div v-for="row in designRows" :key="row.key" class="mb-2">
+                        <p class="mb-1 text-[11px] font-bold text-yellow-200">{{ row.title }}</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button
+                                v-for="option in row.options"
+                                :key="option.id"
+                                type="button"
+                                class="rounded-lg border px-2.5 py-1.5 text-xs font-bold"
+                                :class="row.current === option.id ? 'border-yellow-300 bg-yellow-300 text-black' : 'border-yellow-400/30 bg-yellow-400/10 text-yellow-100'"
+                                @click="setDesign(row.key, option.id)"
+                            >{{ option.label }}</button>
+                        </div>
+                    </div>
+                    <button type="button" class="w-full rounded-lg border border-cyan-300/60 py-1.5 text-xs font-bold text-cyan-200" @click="previewDoor">🚪 扉を あけてみる</button>
+                </div>
+            </template>
+        </Teleport>
+
         <!-- ■操作の結果を知らせる一時メッセージ -->
         <div
             v-if="notice"
@@ -256,10 +296,10 @@
 
         <!-- Door -->
         <div ref="doorEl" class="room-main-door my-8 mx-auto w-[80%] h-64 flex justify-center items-center relative">
-            <div class="door-left panel bg-gray-700 h-full w-[90px] relative z-100 transition-transform duration-1000 z-20" :style="{transform: isTransitioning ? 'translateX(-75px)' : 'translateX(0)'}">
+            <div class="door-left panel bg-gray-700 h-full w-[90px] relative z-100 transition-transform duration-1000 z-20" :style="{transform: isTransitioning || doorPreview ? 'translateX(-75px)' : 'translateX(0)'}">
                 <div class="door-line absolute h-full w-[2px] right-0"></div>
             </div>
-            <div class="door-right panel bg-gray-700 h-full w-[90px] relative z-100 transition-transform duration-1000 z-20  " :style="{transform: isTransitioning ? 'translateX(75px)' : 'translateX(0)'}">
+            <div class="door-right panel bg-gray-700 h-full w-[90px] relative z-100 transition-transform duration-1000 z-20  " :style="{transform: isTransitioning || doorPreview ? 'translateX(75px)' : 'translateX(0)'}">
                 <div class="door-line absolute h-full w-[2px] left-0"></div>
             </div>
             <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center z-10 bg-gray-800 bg-opacity-80 px-4 py-2 rounded-lg shadow-lg room-accent-text text-lg font-bold">
@@ -300,7 +340,7 @@
         </div>
 						<div
 							ref="avatarEl"
-							class="w-[80px] aspect-square mx-auto fixed left-[15%] bottom-[10%] z-[500] transform -translate-x-1/2
+							class="room-avatar-home w-[56px] sm:w-[72px] aspect-square fixed z-[500]
 							rounded-full border-4 border-yellow-400 room-avatar-ring
 							cursor-pointer transition-all duration-1000"
 							:class="{ 'animate-pulse': !isTransitioning }"
@@ -312,8 +352,7 @@
 						<!-- ■アバターの右上の角に出す、着がえボタン（バッジ）。移動中は出さない -->
 						<button
 							v-if="!isTransitioning"
-							class="fixed z-[500] w-7 h-7 -translate-x-1/2 translate-y-1/2 rounded-full bg-[#0b1220] p-1 shadow-lg ring-2 ring-cyan-400"
-							style="left: calc(15% + 30px); bottom: calc(10% + 70px);"
+							class="room-avatar-badge fixed z-[500] w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0b1220] p-1 shadow-lg ring-2 ring-cyan-400"
 							:aria-label="$t('アバターをかえる', 'Change avatar')"
 							@click="editProfile"
 						>
@@ -400,6 +439,29 @@ const DEV_LINK_GROUPS = [
     }
 ];
 
+// ■タイトル・枠・扉のデザイン（管理者が切りかえて見くらべる）。足すときは、ここと、下の CSS の .title-〇〇 / .frame-〇〇 / .door-〇〇
+const TITLE_STYLES = [
+    { id: "classic", label: "いままで" },
+    { id: "neon", label: "ネオン看板" },
+    { id: "glitch", label: "グリッチ" },
+    { id: "gold", label: "ゴールド" },
+    { id: "command", label: "指令室" }
+];
+const FRAME_STYLES = [
+    { id: "hud", label: "操作パネル" },
+    { id: "classic", label: "白いモニター" },
+    { id: "neon", label: "ネオン管" },
+    { id: "holo", label: "ホログラム" },
+    { id: "metal", label: "メカ" }
+];
+const DOOR_STYLES = [
+    { id: "classic", label: "いままで" },
+    { id: "hatch", label: "宇宙船ハッチ" },
+    { id: "energy", label: "エネルギー" },
+    { id: "vault", label: "丸い金庫" },
+    { id: "wood", label: "木のとびら" }
+];
+
 export default {
     name: "MonitorRoom",
 
@@ -428,6 +490,11 @@ export default {
 				introResetMessage: "",
 				presenceTimer: null, // オンライン表示のための、1分ごとの更新タイマー
 				devLinksOpen: false, // 仮リンクが開いているか（開いたときだけ画面の真ん中に出す）
+				designOpen: false, // 管理者のデザイン切りかえパネル
+				savedFrameStyle: localStorage.getItem("monitorFrameStyle") || "hud",
+				savedDoorStyle: localStorage.getItem("monitorDoorStyle") || "classic",
+				savedTitleStyle: localStorage.getItem("monitorTitleStyle") || "classic",
+				doorPreview: false, // 扉の開き方を見るために、一時的にあける
 				demoMessage: "",
 
 				myTeam,
@@ -460,6 +527,24 @@ export default {
     },
 
     computed: {
+
+        // ■デザインの切りかえは管理者だけ。ほかの人は、いつも標準（操作パネルの枠・もとの扉）
+        frameStyle() {
+            return this.isAdmin && FRAME_STYLES.some(o => o.id === this.savedFrameStyle) ? this.savedFrameStyle : "hud";
+        },
+        doorStyle() {
+            return this.isAdmin && DOOR_STYLES.some(o => o.id === this.savedDoorStyle) ? this.savedDoorStyle : "classic";
+        },
+        titleStyle() {
+            return this.isAdmin && TITLE_STYLES.some(o => o.id === this.savedTitleStyle) ? this.savedTitleStyle : "classic";
+        },
+        designRows() {
+            return [
+                { key: "title", title: "タイトル", options: TITLE_STYLES, current: this.titleStyle },
+                { key: "frame", title: "枠", options: FRAME_STYLES, current: this.frameStyle },
+                { key: "door", title: "扉", options: DOOR_STYLES, current: this.doorStyle }
+            ];
+        },
 
         // ■仮リンクは管理者だけに見せる（users/{uid}.isAdmin が true のとき）
         isAdmin() {
@@ -647,13 +732,7 @@ export default {
         this.startPresence();
 
         this.teamMembers = await this.getTeamMembers();
-				// console.log("Current Player Data:", this.currentPlayerData);
-				// console.log("My Team:", this.myTeam);
-				// console.log("Current Player Name:", this.currentPlayerName);
-				// console.log("Current Player Avatar:", this.currentPlayerAvatar);	
 
-        console.log("Team Members:", this.teamMembers);
-				console.log("Online Team Members:", this.onlineTeamMembers);
     },
 
     updated() {
@@ -946,6 +1025,15 @@ export default {
                     break;
             }
         },
+        setDesign(key, id) {
+            const name = key[0].toUpperCase() + key.slice(1); // frame → Frame
+            this[`saved${name}Style`] = id;
+            localStorage.setItem(`monitor${name}Style`, id);
+        },
+        previewDoor() {
+            this.doorPreview = true;
+            setTimeout(() => { this.doorPreview = false; }, 1800);
+        },
         changeMode(mode) {
             if (this.isTransitioning) {
                 return;
@@ -1046,10 +1134,10 @@ export default {
 							query: {cenId: this.currentPlayerData.cenId}
 					});
         },
-				// ■保存されているログイン日時が7日(=>12hに変更)以上前なら自動ログアウトする。
+				// ■保存されているログイン日時が7日以上前なら自動ログアウトする。
 				// 期限内であれば、今回のアクセスとして日時を更新して続行する
 				checkSessionExpired() {
-					const SEVEN_DAYS_MS = 12 * 60 * 60 * 1000;
+					const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
                     // ■会員IDと会員情報を取得:26.10.11
                     const loginCenId = getSession("loginCenId");
                     const playerData = getSession("playerData");
@@ -1183,6 +1271,24 @@ export default {
       transition: box-shadow 1s ease, left 1s ease, top 1s ease, transform 1s ease, opacity 1s ease;
   }
 
+  /* ■自分のアバターは、右上（タイトルの右横）。洞窟へ行くときは、ここからドアへ動く（left・top で動かすので、置き場所も left・top） */
+  .room-avatar-home{
+      --avatar-x: calc(100% - 40px);
+      left: var(--avatar-x);
+      top: 48px;
+      transform: translate(-50%, -50%);
+  }
+  .room-avatar-badge{
+      left: calc(100% - 66px);
+      top: 72px;
+      transform: translate(-50%, -50%);
+  }
+  @media (min-width: 640px){
+      /* 左上の退出ボタンと向かい合うように、右端につめる（端から16px） */
+      .room-avatar-home{ --avatar-x: calc(100% - 56px); top: 56px; }
+      .room-avatar-badge{ left: calc(100% - 90px); top: 86px; }
+  }
+
   /* 他ユーザーが画面上をふわふわ歩き回る演出 */
   .wanderer{
       position: absolute;
@@ -1278,6 +1384,343 @@ export default {
       }
       
   }
+  /* ■モニターの枠（操作パネル風）：
+       ・チームの色の細い枠を、光の帯が2つ、ぐるぐる回る
+       ・四すみのカギ括弧（.hud）が、ねらいを定めるように開いたり閉じたりする
+       ・上の辺の小さなバーが伸び縮みし、ときどき画面に光が斜めに走る */
+  .frame-hud .monitor:not(.offline){
+      border: 2px solid transparent;
+      border-radius: 14px;
+      padding: 14px 6px 12px; /* 上のバーと四すみのカギ括弧が、文字に重ならないように */
+      background:
+          radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--team-accent, #0ff) 28%, transparent), transparent 65%) padding-box,
+          linear-gradient(color-mix(in srgb, var(--team-accent, #0ff) 11%, transparent) 1px, transparent 1px) 0 0 / 14px 14px padding-box,
+          linear-gradient(90deg, color-mix(in srgb, var(--team-accent, #0ff) 11%, transparent) 1px, transparent 1px) 0 0 / 14px 14px padding-box,
+          linear-gradient(#001a22, #001016) padding-box,
+          conic-gradient(from var(--frame-angle),
+              color-mix(in srgb, var(--team-accent, #0ff) 35%, #04121a) 0deg 80deg,
+              var(--team-accent, #0ff) 135deg, #fff 160deg,
+              color-mix(in srgb, var(--team-accent, #0ff) 35%, #04121a) 180deg 260deg,
+              var(--team-accent, #0ff) 315deg, #fff 340deg,
+              color-mix(in srgb, var(--team-accent, #0ff) 35%, #04121a) 360deg) border-box;
+      animation:
+          frame-run 3.5s linear infinite,
+          frame-glow 2.8s ease-in-out infinite;
+      animation-delay: var(--frame-delay, 0s);
+      transition: transform .15s ease;
+  }
+  .monitor-room button.monitor:not(.offline):active{ transform: scale(.96); }
+  .monitor-team{ --frame-delay: -.9s; }
+  .monitor-cave{ --frame-delay: -1.8s; }
+  .monitor-wild{ --frame-delay: -2.6s; }
+
+  /* 走査線は、線ではなく、うすい光の帯にする */
+  .frame-hud .monitor:not(.offline)::after{
+      height: 26px;
+      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--team-accent, #0ff) 30%, transparent));
+      border-bottom: 1px solid var(--team-accent, #0ff);
+      box-shadow: none;
+      opacity: .75;
+      animation-duration: 3s;
+      pointer-events: none;
+  }
+
+  .hud{ display: none; }
+  .frame-hud .hud{
+      display: block;
+      --c: var(--team-accent, #0ff);
+      position: absolute;
+      inset: 4px;
+      pointer-events: none;
+      background:
+          linear-gradient(var(--c), var(--c)) left top / 16px 3px,
+          linear-gradient(var(--c), var(--c)) left top / 3px 16px,
+          linear-gradient(var(--c), var(--c)) right top / 16px 3px,
+          linear-gradient(var(--c), var(--c)) right top / 3px 16px,
+          linear-gradient(var(--c), var(--c)) left bottom / 16px 3px,
+          linear-gradient(var(--c), var(--c)) left bottom / 3px 16px,
+          linear-gradient(var(--c), var(--c)) right bottom / 16px 3px,
+          linear-gradient(var(--c), var(--c)) right bottom / 3px 16px;
+      background-repeat: no-repeat;
+      filter: drop-shadow(0 0 4px var(--c));
+      animation: hud-lock 2.8s ease-in-out infinite;
+      animation-delay: var(--frame-delay, 0s);
+  }
+  .frame-hud .hud::before{
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 34%;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--c);
+      transform: translateX(-50%);
+      animation: hud-bar 2.8s ease-in-out infinite;
+      animation-delay: var(--frame-delay, 0s);
+  }
+  .frame-hud .hud::after{
+      content: "";
+      position: absolute;
+      inset: -4px;
+      background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.22) 50%, transparent 60%) no-repeat;
+      background-size: 250% 100%;
+      animation: hud-sheen 5s ease-in-out infinite;
+      animation-delay: var(--frame-delay, 0s);
+  }
+  .frame-hud .monitor.offline .hud{ display: none; }
+
+  @property --frame-angle {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+  }
+  @keyframes frame-run {
+      to { --frame-angle: 360deg; }
+  }
+  @keyframes frame-glow {
+      0%, 100% { box-shadow: 0 0 10px color-mix(in srgb, var(--team-accent, #0ff) 45%, transparent), inset 0 0 14px color-mix(in srgb, var(--team-accent, #0ff) 25%, transparent); }
+      50% { box-shadow: 0 0 24px var(--team-accent, #0ff), inset 0 0 22px color-mix(in srgb, var(--team-accent, #0ff) 40%, transparent); }
+  }
+  @keyframes hud-lock {
+      0%, 100% { inset: 4px; }
+      50% { inset: 7px; }
+  }
+  @keyframes hud-bar {
+      0%, 100% { width: 22%; opacity: .6; }
+      50% { width: 48%; opacity: 1; }
+  }
+  @keyframes hud-sheen {
+      0%, 55% { background-position: 150% 0; }
+      85%, 100% { background-position: -50% 0; }
+  }
+
+  /* ---------- タイトル：ネオン看板 ---------- */
+  .title-neon .room-title{ filter: none; }
+  .title-neon .title-text{
+      display: inline-block;
+      color: #fff;
+      animation: title-neon 3.5s linear infinite;
+  }
+  @keyframes title-neon {
+      0%, 8%, 12%, 100% { text-shadow: 0 0 4px #fff, 0 0 10px var(--team-accent, #0ff), 0 0 22px var(--team-accent, #0ff), 0 0 40px var(--team-accent, #0ff); }
+      10% { text-shadow: 0 0 2px var(--team-accent, #0ff); }
+  }
+
+  /* ---------- タイトル：グリッチ（ときどき、色がずれてふるえる） ---------- */
+  .title-glitch .room-title{ filter: none; }
+  .title-glitch .title-text{
+      display: inline-block;
+      color: #eafffb;
+      animation: title-glitch 2.6s steps(1) infinite;
+  }
+  @keyframes title-glitch {
+      0%, 100% { text-shadow: 2px 0 #ff2d75, -2px 0 #00e5ff; transform: none; }
+      62% { text-shadow: 6px 0 #ff2d75, -6px 0 #00e5ff; transform: translateX(-3px) skewX(-8deg); }
+      66% { text-shadow: -5px 0 #ff2d75, 5px 0 #00e5ff; transform: translateX(3px) skewX(6deg); }
+      70% { text-shadow: 2px 0 #ff2d75, -2px 0 #00e5ff; transform: none; }
+      88% { text-shadow: 0 -3px #ff2d75, 0 3px #00e5ff; transform: translateY(1px); }
+      91% { text-shadow: 2px 0 #ff2d75, -2px 0 #00e5ff; transform: none; }
+  }
+
+  /* ---------- タイトル：ゴールド（光が横切る） ---------- */
+  .title-gold .room-title{ filter: drop-shadow(0 3px 0 #5a3d00) drop-shadow(0 0 10px rgba(255,200,60,.6)); }
+  .title-gold .title-text{
+      display: inline-block;
+      color: transparent;
+      background: linear-gradient(110deg, #b8860b 20%, #ffe58a 40%, #fff 50%, #ffe58a 60%, #b8860b 80%);
+      background-size: 250% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: title-shine 3s linear infinite;
+  }
+  @keyframes title-shine {
+      from { background-position: 150% 0; }
+      to { background-position: -100% 0; }
+  }
+
+  /* ---------- タイトル：指令室（両わきのカギ括弧と、走るライン） ---------- */
+  .title-command .title-text{
+      display: inline-block;
+      position: relative;
+      padding: 0 .5em 5px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: .82em;
+      letter-spacing: .08em;
+      border-left: 3px solid currentColor;
+      border-right: 3px solid currentColor;
+  }
+  .title-command .title-text::after{
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 30%;
+      height: 3px;
+      background: currentColor;
+      animation: title-line 1.8s ease-in-out infinite alternate;
+  }
+  @keyframes title-line {
+      from { left: 0; }
+      to { left: 70%; }
+  }
+
+  /* ---------- 枠：ネオン管 ---------- */
+  .frame-neon .monitor:not(.offline){
+      border: 3px solid var(--team-accent, #0ff);
+      border-radius: 22px;
+      background: #05060d;
+      color: #fff;
+      animation: neon-flicker 4s linear infinite;
+      animation-delay: var(--frame-delay, 0s);
+  }
+  .frame-neon .monitor:not(.offline)::before,
+  .frame-neon .monitor:not(.offline)::after{ display: none; }
+  @keyframes neon-flicker {
+      0%, 7%, 11%, 100% { box-shadow: 0 0 4px #fff, 0 0 14px var(--team-accent, #0ff), 0 0 30px var(--team-accent, #0ff), inset 0 0 14px var(--team-accent, #0ff); }
+      9% { box-shadow: 0 0 2px var(--team-accent, #0ff), inset 0 0 4px var(--team-accent, #0ff); }
+      55% { box-shadow: 0 0 6px #fff, 0 0 24px var(--team-accent, #0ff), 0 0 46px var(--team-accent, #0ff), inset 0 0 22px var(--team-accent, #0ff); }
+  }
+
+  /* ---------- 枠：ホログラム（半透明で、ふわふわ浮く） ---------- */
+  .frame-holo .monitor:not(.offline){
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background:
+          linear-gradient(rgba(10,40,60,.55), rgba(10,20,45,.35)) padding-box,
+          linear-gradient(var(--frame-angle), #7df9ff, #b69cff, #ff9ce5, #fff59c, #7df9ff) border-box;
+      box-shadow: 0 10px 18px -6px var(--team-accent, #0ff), inset 0 0 26px rgba(125,249,255,.25);
+      animation: holo-float 3.4s ease-in-out infinite, frame-run 6s linear infinite;
+      animation-delay: var(--frame-delay, 0s);
+  }
+  .frame-holo .monitor:not(.offline)::after{ height: 1px; opacity: .8; animation-duration: 1.6s; }
+  @keyframes holo-float {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -5px; }
+  }
+
+  /* ---------- 枠：メカ（金属のふちと、ねじと、点滅ランプ） ---------- */
+  .frame-metal .monitor:not(.offline){
+      border: 9px solid transparent;
+      border-radius: 10px;
+      background:
+          linear-gradient(#06140f, #06140f) padding-box,
+          linear-gradient(145deg, #cfd6dd, #5b646e 30%, #9aa4ae 55%, #3a414a 80%, #8b949e) border-box;
+      box-shadow: 0 6px 0 #1f252c, 0 10px 18px rgba(0,0,0,.6), inset 0 0 18px rgba(0,0,0,.9);
+      animation: none;
+  }
+  .frame-metal .hud{
+      display: block;
+      position: absolute;
+      inset: 3px;
+      pointer-events: none;
+      background:
+          radial-gradient(circle, #d7dde3 0 2px, #4b535c 3px, transparent 4px) left top / 9px 9px,
+          radial-gradient(circle, #d7dde3 0 2px, #4b535c 3px, transparent 4px) right top / 9px 9px,
+          radial-gradient(circle, #d7dde3 0 2px, #4b535c 3px, transparent 4px) left bottom / 9px 9px,
+          radial-gradient(circle, #d7dde3 0 2px, #4b535c 3px, transparent 4px) right bottom / 9px 9px;
+      background-repeat: no-repeat;
+  }
+  .frame-metal .hud::after{
+      content: "";
+      position: absolute;
+      top: 1px;
+      right: 14px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--team-accent, #0ff);
+      box-shadow: 0 0 8px 2px var(--team-accent, #0ff);
+      animation: flicker 1s steps(2) infinite;
+      animation-delay: var(--frame-delay, 0s);
+  }
+  .frame-metal .monitor.offline .hud{ display: none; }
+
+  /* ---------- 扉：宇宙船ハッチ ---------- */
+  .door-hatch .panel{
+      background: linear-gradient(90deg, #4a545f, #8a96a3 45%, #58626d);
+      border: 2px solid #c3ccd6;
+      box-shadow: inset 0 0 18px rgba(0,0,0,.55);
+  }
+  .door-hatch .panel::before{ /* 黄色と黒のしま */
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 8px;
+      height: 16px;
+      background: repeating-linear-gradient(45deg, #facc15 0 8px, #111 8px 16px);
+  }
+  .door-hatch .panel::after{ /* ランプ */
+      content: "";
+      position: absolute;
+      top: 10px; left: 50%;
+      width: 34px; height: 7px;
+      margin-left: -17px;
+      border-radius: 4px;
+      background: var(--team-accent, #0ff);
+      box-shadow: 0 0 10px var(--team-accent, #0ff);
+      animation: flicker 1.5s infinite;
+  }
+
+  /* ---------- 扉：エネルギー（光の幕） ---------- */
+  .door-energy .panel{
+      background:
+          repeating-linear-gradient(0deg, transparent 0 10px, color-mix(in srgb, var(--team-accent, #0ff) 55%, transparent) 10px 12px),
+          linear-gradient(color-mix(in srgb, var(--team-accent, #0ff) 45%, #021018), #021018);
+      border: 1px solid var(--team-accent, #0ff);
+      box-shadow: 0 0 20px var(--team-accent, #0ff), inset 0 0 24px var(--team-accent, #0ff);
+      animation: energy-flow 1.2s linear infinite;
+  }
+  @keyframes energy-flow {
+      to { background-position: 0 48px, 0 0; }
+  }
+
+  /* ---------- 扉：丸い金庫 ---------- */
+  .door-vault .panel{
+      width: auto;
+      aspect-ratio: 1 / 2;
+      overflow: hidden;
+      background: radial-gradient(circle at 100% 50%, #e5c46b 0 12%, #6b5320 13% 16%, #8d9199 17% 46%, #c9ced6 47% 52%, #4d525a 53% 66%, #9ea4ad 67%);
+      border: 3px solid #d6dae0;
+      border-radius: 999px 0 0 999px;
+      box-shadow: 0 0 18px rgba(0,0,0,.6);
+  }
+  .door-vault .door-right{
+      background: radial-gradient(circle at 0% 50%, #e5c46b 0 12%, #6b5320 13% 16%, #8d9199 17% 46%, #c9ced6 47% 52%, #4d525a 53% 66%, #9ea4ad 67%);
+      border-radius: 0 999px 999px 0;
+  }
+
+  /* ---------- 扉：木のとびら ---------- */
+  .door-wood .panel{
+      background: repeating-linear-gradient(90deg, #6b3f1f 0 2px, #8a5530 2px 20px, #7a4a28 20px 30px);
+      border: 4px solid #4a2b14;
+      border-radius: 999px 0 0 0;
+      box-shadow: inset 0 0 16px rgba(0,0,0,.5);
+  }
+  .door-wood .door-right{ border-radius: 0 999px 0 0; }
+  .door-wood .panel::after{ /* とって */
+      content: "";
+      position: absolute;
+      top: 55%;
+      right: 9px;
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      background: #e5c46b;
+      box-shadow: 0 0 6px #e5c46b;
+  }
+  .door-wood .door-right::after{ right: auto; left: 9px; }
+  .door-wood .door-line{ display: none; }
+
+  /* ■地球：控えめに跳ねる（枠の上にぶつからない高さ） */
+  .globe-bounce{ animation: globe-bounce 1.6s ease-in-out infinite; }
+  @keyframes globe-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+  }
+  @media (prefers-reduced-motion: reduce){
+      .monitor-room .monitor:not(.offline), .monitor-room .monitor:not(.offline)::after, .monitor-room .hud, .monitor-room .hud::before, .monitor-room .hud::after, .monitor-room .panel, .monitor-room .panel::after, .monitor-room .title-text, .monitor-room .title-text::after, .globe-bounce{ animation: none; }
+      .monitor-room .monitor:not(.offline)::after, .monitor-room .hud::after{ display: none; }
+  }
+
   .monitor.offline {
       position: relative;
       overflow: hidden;
@@ -1331,7 +1774,8 @@ export default {
        1段目＝地球・ようこそ（チーム情報）、2段目＝洞窟探検・すみかにもどそう、の順に並べ替える */
   @media (max-width: 640px){
       .top-monitors-row{
-          gap:8px 6px;
+          gap:12px 10px;
+          padding:0 16px; /* 画面の端いっぱいにならないように、左右をあける */
       }
       .monitor{
           width:calc(50% - 6px);

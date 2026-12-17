@@ -171,15 +171,14 @@ const routes = [
         path: "/ab-game-admin",
         name: "ABGameAdmin",
         component: ABGameAdmin,
-        // ■モニタールームの「仮リンク」（管理者だけに出る）から開けるよう、会員の isAdmin でも通す
-        meta: { requiresAdmin: true, allowAdminFlag: true }
+        meta: { requiresAdmin: true }
     },
     // ■システム内の画像を、大きい順に並べる画面（見るだけ）
     {
         path: "/image-size-admin",
         name: "ImageSizeAdmin",
         component: ImageSizeAdmin,
-        meta: { requiresAdmin: true, allowAdminFlag: true }
+        meta: { requiresAdmin: true }
     },
     // ■会員管理画面
     { 
@@ -337,36 +336,16 @@ const router = createRouter({
     // return true;
 // });
 // 管理者として許可するcenId
-const ADMIN_KANRI_IDS = ["101010","101023","124015"];
-
-// Admin専用画面のアクセス制御
+// ■管理者専用画面は、会員情報の isAdmin が true の人だけ通す
 router.beforeEach((to) => {
-  console.log("遷移先:", to.fullPath);
-  console.log("ルート名:", to.name);
-  console.log("URLのkanriId:", to.query.kanriId);
-  // 管理者専用画面以外は通常どおり
-  if (!to.matched.some(
-    record => record.meta.requiresAdmin
-  )) {
+  if (!to.matched.some(record => record.meta.requiresAdmin)) {
     return true;
   }
-  // 会員情報の isAdmin が true の管理者は、kanriId なしでも通す（allowAdminFlag を付けた画面だけ）
-  if (to.matched.some(record => record.meta.allowAdminFlag)) {
-    try {
-      if (JSON.parse(getSession("playerData"))?.isAdmin === true) return true;
-    } catch (error) {
-      // 会員情報が読めないときは、そのまま kanriId の確認へ
-    }
+  try {
+    if (JSON.parse(getSession("playerData"))?.isAdmin === true) return true;
+  } catch (error) {
+    // 会員情報が読めないときは、通さない
   }
-  // URLのkanriIdを取得
-  const kanriId = String(to.query.kanriId || "");
-  // 登録された管理者IDと一致する場合だけ許可
-  if (ADMIN_KANRI_IDS.includes(kanriId)) {
-    console.log("管理者IDを確認。管理画面へ進みます");
-    return true;
-  }
-  // 管理者IDがない、または一致しない場合は拒否
-  console.log("管理者IDが不正です");
   return {
     name: "Error",
     replace: true

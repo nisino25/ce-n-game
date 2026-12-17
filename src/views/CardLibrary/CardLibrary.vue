@@ -199,7 +199,7 @@
 
         <!-- ■カードの拡大表示（宝箱の獲得カード一覧と同じ操作感） -->
         <transition name="focus-fade">
-        <div v-if="focusedCard" class="focus-modal" @click.self="closeFocus">
+        <div v-if="focusedCard" ref="focusModal" class="focus-modal" @click.self="closeFocus">
             <button class="focus-close" :aria-label="$t('閉じる', 'Close')" @click="closeFocus">✕</button>
             <button class="focus-nav focus-prev" :aria-label="$t('前のカード', 'Previous card')" :disabled="focusedIndex === 0" @click.stop="moveFocus(-1)">◀</button>
 
@@ -212,7 +212,7 @@
             </div>
 
             <!-- 自分が撮ったカードだけ、写真を整えられる（同じカードを持つ全員の写真が変わる） -->
-            <div v-if="canEditPhoto(focusedCard)" class="focus-photo" @click.stop>
+            <div v-if="canEditPhoto(focusedCard)" ref="focusPhoto" class="focus-photo" @click.stop>
                 <button type="button" class="focus-photo-btn" @click="photoEditing = true">
                     📷 {{ $t('しゃしんを ととのえる', 'Adjust the photo') }}
                 </button>
@@ -456,10 +456,14 @@ export default {
             this.pendingEdit = null;
             this.deleteConfirming = false;
             this.deleteMessage = "";
+            // カードによって下のボタンの有無が違うので、大きさを決め直す
+            this.$nextTick(this.fitFocus);
         },
     },
     created() {
         window.addEventListener("resize", this.measureGrid);
+        // 画面の回転や、アドレスバーの出し入れで高さが変わったら、拡大表示の大きさを決め直す
+        window.addEventListener("resize", this.fitFocus);
     },
     updated() {
         this.measureGrid();
@@ -468,6 +472,7 @@ export default {
         stopPhotoQueue(this);
         clearTimeout(this.deletedNoticeTimer);
         window.removeEventListener("resize", this.measureGrid);
+        window.removeEventListener("resize", this.fitFocus);
     },
     computed: {
         // スマホ幅（グリッドが480px未満）のときは、1行に3枚を横幅いっぱいに均等に並べる
@@ -780,13 +785,12 @@ export default {
         },
 
         // ■画面に収まる最大2.2倍まで拡大して表示
-        focusCard(index, event) {
-            // ■下の「しゃしんを ととのえる／けす」ボタンと「1 / 9」の表示にカードが重ならないよう、その分（約135px）を上下に空けて大きさを決める（カードは真ん中に置かれ、高さは220）
-            const maxByHeight = (window.innerHeight / 2 - 135) / 110;
-            const maxByWidth = (window.innerWidth * 0.86) / 150;
-            this.focusScale = Math.max(1, Math.min(2.2, maxByHeight, maxByWidth));
+        async focusCard(index, event) {
             // タップしたカードの場所と大きさを覚えて、そこから真ん中へ動かす
             const rect = event && event.currentTarget ? event.currentTarget.getBoundingClientRect() : null;
+            this.focusedIndex = index;
+            await this.$nextTick();
+            this.fitFocus();
             if (rect) {
                 this.focusOrigin = {
                     x: rect.left + rect.width / 2 - window.innerWidth / 2,
@@ -794,7 +798,18 @@ export default {
                     s: rect.width / (150 * this.focusScale),
                 };
             }
-            this.focusedIndex = index;
+        },
+
+        // ■下のボタンと「1 / 9」にカードが重ならない大きさを決める。
+        //   ボタンは画面がせまいと2段になるので、実際に出ている位置を測って、その分を上下に空ける（カードは真ん中で、150×220）
+        fitFocus() {
+            const modal = this.$refs.focusModal;
+            if (!modal) return;
+            const photo = this.$refs.focusPhoto;
+            const reserved = photo ? modal.clientHeight - photo.offsetTop + 12 : 70;
+            const maxByHeight = (modal.clientHeight / 2 - reserved) / 110;
+            const maxByWidth = (modal.clientWidth * 0.86) / 150;
+            this.focusScale = Math.max(0.8, Math.min(2.2, maxByHeight, maxByWidth));
         },
 
         moveFocus(delta) {
@@ -984,11 +999,14 @@ export default {
 }
 .focus-photo{
     position:absolute;bottom:calc(64px + env(safe-area-inset-bottom));left:0;right:0;
-    display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 12px;
+    display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 8px;
 }
 .focus-photo-btn{
     padding:8px 16px;border-radius:999px;cursor:pointer;
-    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:14px;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:14px;margin:0;white-space:nowrap;
+}
+@media (max-width:480px){
+    .focus-photo-btn{padding:8px 12px;font-size:13px}
 }
 .focus-delete-btn{background:rgba(244,63,94,.22);border-color:rgba(251,113,133,.6)}
 .deleted-toast{

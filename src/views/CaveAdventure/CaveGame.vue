@@ -1147,17 +1147,11 @@ export default {
             this.caveKeys = { ...this.caveKeys, [areaId]: Math.max(0, before + delta) };
 
             try {
-                console.log("カギ更新開始:", {
-                    cenId,
-                    areaId,
-                    delta
-                });
                 const nextCount = await changeCaveKey(
                     cenId,
                     areaId,
                     delta
                 );
-                console.log("データベース更新成功:", nextCount);
                 // 画面のカギ数も更新
                 this.caveKeys = { ...this.caveKeys, [areaId]: nextCount };
             } catch (error) {

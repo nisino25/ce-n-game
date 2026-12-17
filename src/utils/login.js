@@ -5,7 +5,6 @@ import { resetCurrentUserCache } from "@/utils/cards.js";
 // ■ログインの処理。LoginPage（ce-n.orgからのリンク）と BypassLoginPage（手元の確認用）で同じものを使う
 // 成功したら、既存会員はHome、初回はIntroへ進む。失敗したら画面に出すエラー文を返す（問題なければ空文字）
 export async function loginWithCenId(cenId, router) {
-    console.log("Introへ渡す cenId:", cenId);
     // 最大2回までリトライする仕組み（一時的な通信エラー対策）
     let maxRetries = 2;
     let findMeResult = null;
@@ -50,25 +49,12 @@ export async function loginWithCenId(cenId, router) {
         }
 
         // ★ 検索結果を確認するログ
-        console.log("=== LoginPage 判定 ===");
-        console.log("受け取った cenId:", cenId);
-        console.log("users検索件数:", snapshot.size);
-        console.log(
-            "検索結果:",
-            snapshot.docs.map(doc => ({
-                uid: doc.id,
-                cenId: doc.data().cenId,
-                team: doc.data().team
-            }))
-        );
 
         if (!snapshot.empty) {
             // 既存会員：保存済みのゲームを再開
             const userDoc = snapshot.docs[0];
             const userData = userDoc.data();
             // ★ ここで中身を丸ごとコンソールに出してみる
-            console.log("【デバッグ】取得したuserDataの中身:", userData);
-            console.log("【デバッグ】introCompletedの値:", userData.introCompleted, " (型:", typeof userData.introCompleted, ")");
 
             if (userData.introCompleted === true) {
                 setSession("loginCenId", cenId);
@@ -86,7 +72,6 @@ export async function loginWithCenId(cenId, router) {
         // usersにデータがない場合だけ、初回INTROへ
         // 初回も今ログインした扱いにする（Intro のあとモニタールームで、古い日時のせいで追い出されないように）
         setSession("loginDate", String(Date.now()));
-        console.log("Introへ渡す cenId:", cenId);
         router.push({
             name: "Intro",
             query: { cenId }

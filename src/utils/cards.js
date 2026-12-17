@@ -2,6 +2,7 @@
 //
 // - cards/{cardId}              … カードライブラリ（生きものの種類ごとの情報。名前・画像・レベルなどはここにだけある）
 // - cardInstances/{instanceId}  … プレイヤーが持っている1枚ごとのカード（cardId でカードライブラリを参照する）
+import { shallowReactive } from "vue";
 import db, { firebase } from "@/firebase.js";
 import { getSession } from "@/utils/session.js";
 
@@ -128,9 +129,45 @@ export async function fetchCardImages(cardIds) {
     return Object.fromEntries(cardIds.map((cardId, index) => [cardId, images[index]]));
 }
 
+// ■画面に出すための画像の置き場。カードの画像は1枚100KBほどあるので、まとめて読まず、画面に出すときに1枚ずつ読む。
+//   読めると、その画像を出している画面が自動で描き直される
+const shownImages = shallowReactive(new Map());
+const loadingImages = new Set();
+
+export function loadCardImage(cardId) {
+    return fetchCardImage(cardId).then(image => {
+        shownImages.set(cardId, image);
+        return image;
+    });
+}
+
+// ■カードの image を「読まれたときに、はじめて取りに行く」形にする。
+//   ※ { ...card } のようにコピーすると、その場で読みに行くので、コピーしないこと
+function withLazyImage(card) {
+    if (card.image) return card; // 移行前のカードは、本体に画像が残っている
+    return Object.defineProperties(card, {
+        image: {
+            enumerable: true,
+            configurable: true,
+            get() {
+                const cardId = card.cardId;
+                if (!shownImages.has(cardId) && !loadingImages.has(cardId)) {
+                    loadingImages.add(cardId);
+                    loadCardImage(cardId)
+                        .catch(error => console.error("カードの画像を読み込めませんでした:", error))
+                        .finally(() => loadingImages.delete(cardId));
+                }
+                return shownImages.get(cardId) || "";
+            }
+        },
+        imageLoading: { get: () => !shownImages.has(card.cardId) }
+    });
+}
+
 // ■カードの画像を保存する（スキャンで登録したとき・管理画面で画像を選んだとき）
 export function saveCardImage(cardId, image) {
     cardImageCache.delete(cardId);
+    shownImages.delete(cardId);
     return db.collection("cardImages").doc(cardId).set({
         image,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -154,6 +191,7 @@ export async function deleteMyScanCard(cardId, uid) {
     // 写真と所持カードを先に消し、カード本体は最後に消す。
     // 途中で通信が切れても、カード本体が残っていれば、図鑑からもう一度「けす」を押してやり直せる（写真が残ったまま見えなくなることを防ぐ）
     cardImageCache.delete(cardId);
+    shownImages.delete(cardId);
     // 写真の削除と、所持カードの検索は、同時に進める（順番に待つと遅いため）
     const [, instances] = await Promise.all([
         db.collection("cardImages").doc(cardId).delete(),
@@ -174,13 +212,10 @@ export async function deleteMyScanCard(cardId, uid) {
     cardLibraryPromise = null;
 }
 
-// ■カードライブラリ（宝箱・陣取りなどで使う。画像もすべて付けて返す）
+// ■カードライブラリ（宝箱・陣取りなどで使う）。画像は、画面に出すときに1枚ずつ読む
 export async function fetchCardLibrary() {
     const cards = await fetchCardLibraryList();
-    // 画像がカード本体に残っているもの（移行前）はそのまま使い、無いものは cardImages から読む
-    const missingIds = cards.filter(card => !card.image).map(card => card.cardId);
-    const images = missingIds.length ? await fetchCardImages(missingIds) : {};
-    return cards.map(card => ({ ...card, image: card.image || images[card.cardId] || "" }));
+    return cards.map(withLazyImage);
 }
 
 // ■カードを作った人（users/{uid}）のアバター。一度読んだものは覚えておく
@@ -201,8 +236,9 @@ export function fetchUserAvatar(uid) {
 // ■カードライブラリは、洞窟に入ったときに先に読んでおき、宝箱の画面ではそれを使い回す
 let cardLibraryPromise = null;
 
-export function getCardLibrary() {
-    if (!cardLibraryPromise) {
+// refresh=true は、覚えている一覧に無いカードがあったとき（あとからスキャンで増えた等）の読み直し
+export function getCardLibrary(refresh = false) {
+    if (refresh || !cardLibraryPromise) {
         cardLibraryPromise = fetchCardLibrary().catch(error => {
             // 失敗した結果は覚えない（次に呼んだとき、もう一度取りに行く）
             cardLibraryPromise = null;
@@ -294,12 +330,11 @@ export function toDisplayCard(card, instance = null) {
     if (instance && instance.team) {
         group = TEAM_LABELS[instance.team] || instance.team || "";
     }
-    return {
+    const display = {
         cardId: card.cardId,
         name: card.name,
         // 英語モードで出す名前（スキャンでとったカードだけ入っている）
         nameEn: card.nameEn || "",
-        icon: card.image || "",
         level: LEVEL_ICONS[card.level] || "",
         levelNumber: card.level,
         rare: card.rarity || "",
@@ -311,6 +346,11 @@ export function toDisplayCard(card, instance = null) {
         // 植物は、植物用の台紙を使う（生産者のバッジ）
         plant: card.category === "plant"
     };
+    // 写真は、画面に出すときに読む（ここでコピーすると、出さないカードの分まで読んでしまう）
+    return Object.defineProperties(display, {
+        icon: { enumerable: true, get: () => card.image || "" },
+        iconLoading: { get: () => !!card.imageLoading }
+    });
 }
 
 // ■消されたカードの代わりに出す「空のカード」（写真・名前なし）。陣取りゲームの盤面に置いてあったカード用
