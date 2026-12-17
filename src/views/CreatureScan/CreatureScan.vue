@@ -378,7 +378,7 @@ import { cropRect } from "@/utils/creatureCard.js";
 // このAPIキーはドキュメント上「フロントのJSに含まれる前提のゆるい鍵」と明記されており、
 // 本格的な秘匿は不要（請求の暴走はサーバー側のインスタンス数上限・予算アラートで防止済み）
 const IKIMONO_API_BASE = "https://ikimono-api-m4qe2atuyq-an.a.run.app";
-const IKIMONO_API_KEY = "WFulVxBdSXuvxH1sPNBDRcsTuvXL-dlOQBw1_iD-M7U";
+const IKIMONO_API_KEY = process.env.VUE_APP_IKIMONO_API_KEY; // .env.local と Netlify の環境変数で設定する
 
 export default {
     name: "CreatureScan",

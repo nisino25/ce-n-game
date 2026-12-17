@@ -1,13 +1,13 @@
 // ■カードの画像を cards/{id}.image から cardImages/{id}.image へ移す（図鑑の一覧を軽くするため）
 //
 // 使い方（順番どおりに実行する）:
-//   1. node scripts/migrate-card-images.mjs --dry-run
+//   1. node --env-file=.env.local scripts/migrate-card-images.mjs --dry-run
 //        → 件数と大きさを表示するだけ。書き込みはしない
-//   2. node scripts/migrate-card-images.mjs --copy
+//   2. node --env-file=.env.local scripts/migrate-card-images.mjs --copy
 //        → cardImages/{id} に画像をコピーする（cards は消さない。古いアプリはそのまま動く）
-//   3. node scripts/migrate-card-images.mjs --backup <保存先のJSONファイル>
+//   3. node --env-file=.env.local scripts/migrate-card-images.mjs --backup <保存先のJSONファイル>
 //        → cards の画像を、念のためファイルに保存する（消す前のバックアップ）
-//   4. node scripts/migrate-card-images.mjs --strip <手順3のJSONファイル>
+//   4. node --env-file=.env.local scripts/migrate-card-images.mjs --strip <手順3のJSONファイル>
 //        → cardImages と同じ画像が入っていることを確かめてから、cards の image を消す
 //        ※ 新しいアプリを公開したあとに実行する（古いアプリは cards の image を読むため）
 
@@ -25,16 +25,12 @@ import {
 } from "firebase/firestore";
 import fs from "node:fs";
 
-// src/firebase.js と同じ設定（ブラウザ用の公開設定）
-const firebaseConfig = {
-    apiKey: "AIzaSyDaj52leB3TPH7Mp5KAwTyoBt9krQh84Fc",
-    authDomain: "ce-n-game.firebaseapp.com",
-    projectId: "ce-n-game",
-    storageBucket: "ce-n-game.firebasestorage.app",
-    messagingSenderId: "448721390153",
-    appId: "1:448721390153:web:c9531b0afcb8350ad10d98",
-    measurementId: "G-EXGZXMCC65"
-};
+// src/firebase.js と同じ設定。.env.local から読む（node --env-file=.env.local で実行する）
+const firebaseConfig = JSON.parse(process.env.VUE_APP_FIREBASE_CONFIG || "{}");
+if (!firebaseConfig.projectId) {
+    console.error("Firebase の設定がありません。node --env-file=.env.local scripts/migrate-card-images.mjs ... で実行してください");
+    process.exit(1);
+}
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);

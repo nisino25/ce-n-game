@@ -3,15 +3,8 @@ import 'firebase/compat/firestore';
 import 'firebase/compat/storage';
 
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDaj52leB3TPH7Mp5KAwTyoBt9krQh84Fc",
-  authDomain: "ce-n-game.firebaseapp.com",
-  projectId: "ce-n-game",
-  storageBucket: "ce-n-game.firebasestorage.app",
-  messagingSenderId: "448721390153",
-  appId: "1:448721390153:web:c9531b0afcb8350ad10d98",
-  measurementId: "G-EXGZXMCC65"
-};
+// ■接続先は .env.local（本番は Netlify の環境変数）から読む。見本は .env.example
+const firebaseConfig = JSON.parse(process.env.VUE_APP_FIREBASE_CONFIG || "{}");
 
 firebase.initializeApp(firebaseConfig);
 
