@@ -625,9 +625,9 @@
 
         <!-- ■洞窟へ行く前の確認（ブラウザの確認ダイアログの代わり）。外側を押すと、やめる -->
         <div v-if="showCaveConfirm" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" @click.self="showCaveConfirm = false">
-            <div class="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-xl" role="dialog" aria-modal="true" :aria-label="$t('洞窟へ いきますか？', 'Go to the cave?')">
+            <div class="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-xl" role="dialog" aria-modal="true" :aria-label="$t('洞窟へ 進みますか？', 'Go to the cave?')">
                 <p class="text-3xl">⛏</p>
-                <p class="mt-2 text-base font-black text-slate-700">{{ caveTarget() ? $t(caveTarget().name + 'の洞窟へ いきますか？', 'Go to the ' + caveTarget().nameEn + ' cave?') : $t('洞窟へ いきますか？', 'Go to the cave?') }}</p>
+                <p class="mt-2 text-base font-black text-slate-700">{{ caveTarget() ? $t(caveTarget().name + 'の洞窟へ 進みますか？', 'Go to the ' + caveTarget().nameEn + ' cave?') : $t('洞窟へ 進みますか？', 'Go to the cave?') }}</p>
                 <p class="mt-1 text-xs font-bold text-slate-500">{{ $t('洞窟の ぼうけんに いくよ', 'Off to a cave adventure') }}</p>
                 <div class="mt-4 flex gap-2">
                     <button class="flex-1 rounded-xl border border-slate-300 bg-slate-100 py-2.5 font-black text-slate-600" @click="showCaveConfirm = false">{{ $t('いいえ', 'No') }}</button>

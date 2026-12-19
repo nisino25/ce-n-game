@@ -32,6 +32,13 @@
                     <circle cx="24" cy="24" r="3.5" fill="currentColor" />
                 </template>
 
+                <!-- あそびかた（丸に？） -->
+                <template v-else-if="kind === 'guide'">
+                    <circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <path d="M18 19 A6 6 0 1 1 24 25 V29" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="24" cy="35" r="2.2" fill="currentColor" />
+                </template>
+
                 <!-- 看板 -->
                 <template v-else>
                     <rect x="13" y="26" width="4" height="17" fill="currentColor" opacity=".75" />
@@ -52,7 +59,7 @@
 export default {
     name: "RoomIconButton",
     props: {
-        kind: { type: String, required: true }, // "library" | "board" | "scan"
+        kind: { type: String, required: true }, // "library" | "board" | "scan" | "guide"
         label: { type: String, required: true }
     }
 };

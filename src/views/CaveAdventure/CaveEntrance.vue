@@ -38,7 +38,7 @@
         </div>
 
         <img
-            src="/images/cave/cave-entrance.png"
+            src="/images/cave/cave-entrance.jpg"
             id="entrance"
             class="w-[90vw] rounded-xl"
         >

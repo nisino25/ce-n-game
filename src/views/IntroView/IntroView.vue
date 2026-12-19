@@ -48,7 +48,7 @@
                     <div
                         ref="wheel"
                         class="w-40 aspect-square rounded-full bg-center bg-cover transition-transform duration-[3000ms] ease-out"
-                        style="background-image: url('/images/wheel_v3.png');"
+                        style="background-image: url('/images/wheel_v3.jpg');"
                     ></div>
 
                     <!-- Stationary arrow -->

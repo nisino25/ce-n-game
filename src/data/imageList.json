@@ -1,245 +1,25 @@
 {
- "generatedAt": "2026-12-05T02:44:22.271Z",
+ "generatedAt": "2026-12-19T15:50:08.168Z",
  "files": [
-  {
-   "path": "public/images/ABGames/kushiro/B3.png",
-   "bytes": 2854737,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/QA1-new.png",
-   "bytes": 2622862,
-   "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/kyoto/B3.png",
-   "bytes": 2364791,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/kushiro/B2.png",
-   "bytes": 2088283,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/kushiro/QA1.png",
-   "bytes": 1982402,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/kushiro/QA2.png",
-   "bytes": 1915106,
-   "used": "no"
-  },
   {
    "path": "src/lib/multiavatar/svg/02.svg",
    "bytes": 1377879,
    "used": "lib"
   },
   {
-   "path": "public/images/map/すみかに戻す説明02.png",
-   "bytes": 1286444,
-   "used": "yes"
+   "path": "src/lib/multiavatar/svg/14.svg",
+   "bytes": 203150,
+   "used": "lib"
   },
   {
-   "path": "public/images/ABGames/kyoto/B1.jpg",
-   "bytes": 968435,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/map/すみかに戻す説明03.png",
-   "bytes": 904592,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/kyoto/QA4.JPG",
-   "bytes": 833798,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/kushiro/B4.jpg",
-   "bytes": 616151,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/cave/cave-entrance.png",
-   "bytes": 478625,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/QA3.png",
-   "bytes": 449846,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/ikimono/akaumigame.png",
-   "bytes": 445765,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/B4.png",
-   "bytes": 426298,
-   "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/kyoto/QA2.jpg",
-   "bytes": 422805,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/umigomihiroi.jpg",
-   "bytes": 422805,
-   "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/kyoto/env1.jpg",
-   "bytes": 421899,
+   "path": "public/images/map/すみかに戻す説明03.jpg",
+   "bytes": 201294,
    "used": "yes"
   },
   {
    "path": "public/images/card/ikimono/kageroyouchu.png",
-   "bytes": 405689,
+   "bytes": 198864,
    "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/env1.jpg",
-   "bytes": 396864,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/ikimono/okojo.png",
-   "bytes": 390828,
-   "used": "no"
-  },
-  {
-   "path": "public/images/map/すみかに戻す説明01.png",
-   "bytes": 377779,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/wheel_v3.png",
-   "bytes": 370895,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/kushiro/QA4.jpg",
-   "bytes": 365765,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/ikimono/shizimicho.png",
-   "bytes": 361324,
-   "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/B4.jpg",
-   "bytes": 361087,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/ikimono/osyorokoma.png",
-   "bytes": 358745,
-   "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/B2.jpg",
-   "bytes": 304811,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/ikimono/otamazyakushi.png",
-   "bytes": 303910,
-   "used": "no"
-  },
-  {
-   "path": "public/images/card/ikimono/monshirotyo.png",
-   "bytes": 301520,
-   "used": "no"
-  },
-  {
-   "path": "public/images/card/ikimono/ezomomonga.png",
-   "bytes": 283858,
-   "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/kyoto/QA1.png",
-   "bytes": 274969,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/kushiro/B1.jpg",
-   "bytes": 267607,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/seibi_top.jpg",
-   "bytes": 265387,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/earth.png",
-   "bytes": 253147,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/ikimono/tantyo.png",
-   "bytes": 241447,
-   "used": "no"
-  },
-  {
-   "path": "public/images/card/ikimono/ohwashi.png",
-   "bytes": 231894,
-   "used": "no"
-  },
-  {
-   "path": "public/images/water.png",
-   "bytes": 230045,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/air.png",
-   "bytes": 223609,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/完成形イメージ（シルバー）.png",
-   "bytes": 223156,
-   "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/QA4.jpg",
-   "bytes": 220670,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/B3.jpg",
-   "bytes": 219003,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/ikimono/kawaebi.png",
-   "bytes": 212695,
-   "used": "no"
-  },
-  {
-   "path": "public/images/ABGames/B1.jpg",
-   "bytes": 212237,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/ABGames/kyoto/B4.jpg",
-   "bytes": 211718,
-   "used": "yes"
-  },
-  {
-   "path": "public/images/card/ikimono/shimaenaga.png",
-   "bytes": 207862,
-   "used": "no"
-  },
-  {
-   "path": "src/lib/multiavatar/svg/14.svg",
-   "bytes": 203150,
-   "used": "lib"
   },
   {
    "path": "src/lib/multiavatar/svg/05.svg",
@@ -249,6 +29,11 @@
   {
    "path": "public/images/ABGames/kyoto/B2.png",
    "bytes": 195494,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/cave/cave-entrance.jpg",
+   "bytes": 194378,
    "used": "yes"
   },
   {
@@ -262,8 +47,48 @@
    "used": "no"
   },
   {
+   "path": "public/images/ABGames/kyoto/QA4.JPG",
+   "bytes": 191668,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/kushiro/B3.jpg",
+   "bytes": 191570,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/kushiro/QA2.jpg",
+   "bytes": 190571,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/wheel_v3.jpg",
+   "bytes": 187850,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/map/すみかに戻す説明02.jpg",
+   "bytes": 184231,
+   "used": "yes"
+  },
+  {
    "path": "public/images/card/ikimono/yago.png",
    "bytes": 179466,
+   "used": "no"
+  },
+  {
+   "path": "public/images/ABGames/kyoto/B3.jpg",
+   "bytes": 178073,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/kushiro/QA1.jpg",
+   "bytes": 177915,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/QA1-new.jpg",
+   "bytes": 175699,
    "used": "no"
   },
   {
@@ -272,9 +97,19 @@
    "used": "yes"
   },
   {
+   "path": "public/images/ABGames/QA3.jpg",
+   "bytes": 174023,
+   "used": "yes"
+  },
+  {
    "path": "public/images/card/ikimono/shimafukuro.png",
    "bytes": 173756,
    "used": "no"
+  },
+  {
+   "path": "public/images/ABGames/kushiro/B2.jpg",
+   "bytes": 171257,
+   "used": "yes"
   },
   {
    "path": "public/images/card/ikimono/ezosansyouo.png",
@@ -282,14 +117,39 @@
    "used": "no"
   },
   {
+   "path": "public/images/map/すみかに戻す説明01.jpg",
+   "bytes": 169178,
+   "used": "yes"
+  },
+  {
    "path": "public/images/card/Sample.png",
    "bytes": 167491,
+   "used": "no"
+  },
+  {
+   "path": "public/images/ABGames/kyoto/QA2.jpg",
+   "bytes": 166664,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/umigomihiroi.jpg",
+   "bytes": 166664,
    "used": "no"
   },
   {
    "path": "public/images/ABGames/kushiro/QA3.jpg",
    "bytes": 159854,
    "used": "yes"
+  },
+  {
+   "path": "public/images/card/ikimono/akaumigame.png",
+   "bytes": 159819,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/card/完成形イメージ（シルバー）.png",
+   "bytes": 156129,
+   "used": "no"
   },
   {
    "path": "public/img/icons/android-chrome-maskable-512x512.png",
@@ -327,9 +187,39 @@
    "used": "no"
   },
   {
+   "path": "public/images/ABGames/B1.jpg",
+   "bytes": 135017,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/card/ikimono/shizimicho.png",
+   "bytes": 134817,
+   "used": "no"
+  },
+  {
+   "path": "public/images/B4.jpg",
+   "bytes": 131080,
+   "used": "yes"
+  },
+  {
    "path": "public/images/QA3.jpg",
    "bytes": 130100,
    "used": "yes"
+  },
+  {
+   "path": "public/images/water.jpg",
+   "bytes": 128371,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/card/ikimono/osyorokoma.png",
+   "bytes": 126004,
+   "used": "no"
+  },
+  {
+   "path": "public/images/card/ikimono/okojo.png",
+   "bytes": 125850,
+   "used": "no"
   },
   {
    "path": "public/images/card/ikimono/mogura.png",
@@ -352,6 +242,11 @@
    "used": "yes"
   },
   {
+   "path": "public/images/earth.jpg",
+   "bytes": 123222,
+   "used": "yes"
+  },
+  {
    "path": "public/images/ABGames/QA2.jpg",
    "bytes": 122827,
    "used": "yes"
@@ -365,6 +260,21 @@
    "path": "public/images/card/ikimono/kanabun.png",
    "bytes": 118207,
    "used": "no"
+  },
+  {
+   "path": "public/images/card/ikimono/ezomomonga.png",
+   "bytes": 117474,
+   "used": "no"
+  },
+  {
+   "path": "public/images/card/ikimono/otamazyakushi.png",
+   "bytes": 117173,
+   "used": "no"
+  },
+  {
+   "path": "public/images/air.jpg",
+   "bytes": 116257,
+   "used": "yes"
   },
   {
    "path": "public/images/card/ikimono/shiokaratombo.png",
@@ -387,8 +297,23 @@
    "used": "yes"
   },
   {
+   "path": "public/images/ABGames/B4.jpg",
+   "bytes": 105308,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/card/ikimono/tantyo.png",
+   "bytes": 105304,
+   "used": "no"
+  },
+  {
    "path": "public/images/card/ikimono/yamame.png",
    "bytes": 104429,
+   "used": "no"
+  },
+  {
+   "path": "public/images/card/ikimono/monshirotyo.png",
+   "bytes": 103956,
    "used": "no"
   },
   {
@@ -402,13 +327,28 @@
    "used": "no"
   },
   {
+   "path": "public/images/card/ikimono/ohwashi.png",
+   "bytes": 96792,
+   "used": "no"
+  },
+  {
    "path": "public/images/card/ikimono/itou.png",
    "bytes": 94834,
    "used": "no"
   },
   {
+   "path": "public/images/card/ikimono/shimaenaga.png",
+   "bytes": 94026,
+   "used": "no"
+  },
+  {
    "path": "public/images/ABGames/env2.jpg",
    "bytes": 86950,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/kyoto/QA1.png",
+   "bytes": 85977,
    "used": "yes"
   },
   {
@@ -432,6 +372,11 @@
    "used": "no"
   },
   {
+   "path": "public/images/ABGames/kyoto/B1.jpg",
+   "bytes": 79304,
+   "used": "yes"
+  },
+  {
    "path": "public/images/card/ikimono/aburamushi.png",
    "bytes": 78847,
    "used": "no"
@@ -447,13 +392,28 @@
    "used": "lib"
   },
   {
+   "path": "public/images/card/ikimono/kawaebi.png",
+   "bytes": 74523,
+   "used": "no"
+  },
+  {
    "path": "public/images/card/ikimono/kitakitsune.png",
    "bytes": 72848,
    "used": "no"
   },
   {
+   "path": "public/images/ABGames/kushiro/B4.jpg",
+   "bytes": 66777,
+   "used": "yes"
+  },
+  {
    "path": "public/images/card/植物の台紙.png",
    "bytes": 66652,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/kyoto/env1.jpg",
+   "bytes": 66293,
    "used": "yes"
   },
   {
@@ -465,6 +425,11 @@
    "path": "public/images/card/ikimono/ezoshika.png",
    "bytes": 66107,
    "used": "no"
+  },
+  {
+   "path": "public/images/ABGames/env1.jpg",
+   "bytes": 63962,
+   "used": "yes"
   },
   {
    "path": "public/images/card/フレーム（ゴールド）.png",
@@ -485,6 +450,11 @@
    "path": "public/images/ABGames/SDGs13.png",
    "bytes": 58244,
    "used": "pattern"
+  },
+  {
+   "path": "public/images/ABGames/kushiro/QA4.jpg",
+   "bytes": 58061,
+   "used": "yes"
   },
   {
    "path": "src/lib/multiavatar/svg/01.svg",
@@ -522,14 +492,44 @@
    "used": "yes"
   },
   {
+   "path": "public/images/ABGames/seibi_top.jpg",
+   "bytes": 49098,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/kyoto/B4.jpg",
+   "bytes": 46313,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/kushiro/B1.jpg",
+   "bytes": 46177,
+   "used": "yes"
+  },
+  {
    "path": "public/images/ABGames/SDGs7.png",
    "bytes": 46035,
    "used": "pattern"
   },
   {
+   "path": "public/images/ABGames/B2.jpg",
+   "bytes": 44896,
+   "used": "yes"
+  },
+  {
    "path": "public/images/ABGames/SDGs3.png",
    "bytes": 44721,
    "used": "pattern"
+  },
+  {
+   "path": "public/images/ABGames/QA4.jpg",
+   "bytes": 43888,
+   "used": "yes"
+  },
+  {
+   "path": "public/images/ABGames/B3.jpg",
+   "bytes": 43472,
+   "used": "yes"
   },
   {
    "path": "public/images/B2.png",

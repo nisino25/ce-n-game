@@ -238,9 +238,9 @@ export default {
             // ■追加：地図表示前のランダム画像用データ
             showIntroImage: true,
             introImages: [
-                "/images/map/すみかに戻す説明01.png",
-                "/images/map/すみかに戻す説明02.png",
-                "/images/map/すみかに戻す説明03.png"
+                "/images/map/すみかに戻す説明01.jpg",
+                "/images/map/すみかに戻す説明02.jpg",
+                "/images/map/すみかに戻す説明03.jpg"
             ],
             selectedIntroImage: "",
 

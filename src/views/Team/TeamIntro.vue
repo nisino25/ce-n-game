@@ -56,7 +56,7 @@ export default {
                 air: {
                     title: "風",
                     icon: "🍃",
-                    image: "/images/air.png",
+                    image: "/images/air.jpg",
                     alt: "風の三充師",
                     bgClass: "bg-sky-100",
                     titleClass: "text-sky-800",
@@ -73,7 +73,7 @@ export default {
                 earth: {
                     title: "土",
                     icon: "🌱",
-                    image: "/images/earth.png",
+                    image: "/images/earth.jpg",
                     alt: "土の三充師",
                     bgClass: "bg-amber-50",
                     titleClass: "text-amber-900",
@@ -90,7 +90,7 @@ export default {
                 water: {
                     title: "水",
                     icon: "🌊",
-                    image: "/images/water.png",
+                    image: "/images/water.jpg",
                     alt: "水の三充師",
                     bgClass: "bg-sky-950",
                     titleClass: "text-white",

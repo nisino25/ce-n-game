@@ -117,7 +117,7 @@ export default {
                 }
             ],
 
-            qaImages: ["QA1.jpg", "QA2.jpg", "QA3.png", "QA4.jpg"],
+            qaImages: ["QA1.jpg", "QA2.jpg", "QA3.jpg", "QA4.jpg"],
 
             qIndex: -1,
             phase: "intro", // intro | question | correct | finished

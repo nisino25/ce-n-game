@@ -27,6 +27,14 @@
         </header>
 
         <main class="mx-auto max-w-5xl space-y-3 px-4 py-4">
+            <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-slate-700">
+                <p class="font-black text-emerald-800">画像をアップするときの基準</p>
+                <ul class="mt-1 list-disc pl-5">
+                    <li>画像ファイル・ABゲームの写真：<b>1枚 200KB まで</b>（長い辺は 1200px くらいまで。写真は JPG）</li>
+                    <li>いきものカードの写真：<b>1枚 150KB まで</b></li>
+                </ul>
+            </div>
+
             <p class="text-xs text-slate-500">{{ currentTab.note }}</p>
 
             <div class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-300 bg-white p-3">

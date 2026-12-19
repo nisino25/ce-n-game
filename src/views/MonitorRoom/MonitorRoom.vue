@@ -316,6 +316,7 @@
             <div class="room-icon-scan-wrap">
                 <RoomIconButton kind="scan" :label="$t('スキャン', 'Scan')" @click="changeMode('creature-scan?from=login&return=monitor')" />
             </div>
+            <FlowGuide :min-cards="minCardsForWild" />
         </div>
 
         <!-- ■3Dの机（「◯◯の部屋」のテーブル）。テーブルは1つだけ -->
@@ -362,6 +363,28 @@
 							</svg>
 						</button>
 
+						<!-- ■スタンプのボタン（着がえボタンの反対側）と、自分が送ったスタンプの吹き出し -->
+						<template v-if="!isTransitioning">
+							<button
+								type="button"
+								class="room-stamp-badge fixed z-[500] w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full bg-[#0b1220] text-xs sm:text-sm shadow-lg ring-2 ring-cyan-400"
+								:aria-label="$t('スタンプをおくる', 'Send a stamp')"
+								@click="openStamps"
+							>💬</button>
+							<div v-if="myStamp" class="room-my-stamp stamp-bubble fixed z-[500]">
+								<span class="text-2xl">{{ myStamp.emoji }}</span>
+								<span>{{ $t(myStamp.ja, myStamp.en) }}</span>
+							</div>
+						</template>
+						<StampPicker
+							v-if="stampOpen"
+							:waiting="stampWaiting"
+							:sending="stampSending"
+							:error="stampError"
+							@close="stampOpen = false"
+							@send="sendStamp"
+						/>
+
             <!-- ■退出の確認：「はい」で、これまでどおり退出する -->
             <div
                 v-if="showExitConfirm"
@@ -381,6 +404,10 @@
             <div class="absolute inset-x-[4%] top-[34%] bottom-[6%] pointer-events-none">
               <template v-for="(member) in onlineTeamMembers" :key="member.uid">
 								<div class="wanderer" :style="wanderStyle(member)">
+									<div v-if="stampFor(member.uid)" class="stamp-bubble absolute bottom-full left-1/2 -translate-x-1/2 mb-1">
+										<span class="text-2xl">{{ stampFor(member.uid).emoji }}</span>
+										<span>{{ $t(stampFor(member.uid).ja, stampFor(member.uid).en) }}</span>
+									</div>
 									<div
 										class="wanderer-inner w-[50px] aspect-square rounded-full border-2 room-worker-avatar"
 										v-html="member.avatarSvg"
@@ -406,6 +433,9 @@ import { fetchTotalPoints } from "@/utils/points.js";
 import { isLocalEnv } from "@/utils/env.js";
 import { sendDeviceStatsOnce } from "@/utils/deviceStats.js";
 import RoomIconButton from "./RoomIconButton.vue";
+import FlowGuide from "./FlowGuide.vue";
+import StampPicker from "./StampPicker.vue";
+import { STAMPS, STAMP_SHOW_MS, STAMP_COOLDOWN_MS } from "./stamps.js";
 import mapSpotsSeed from "@/views/DominationGame/mapSpots.json";
 
 // ■仮リンクの並び：くらべ（開発用）・見せる用・管理用にまとめる
@@ -465,7 +495,7 @@ const DOOR_STYLES = [
 export default {
     name: "MonitorRoom",
 
-    components: { RoomIconButton },
+    components: { RoomIconButton, FlowGuide, StampPicker },
 
     data() {
 			const myTeam = getSession("myTeam");
@@ -521,6 +551,14 @@ export default {
 				belugaMessage: "",
 
 				teamMembers: [],
+
+				// ■絵文字スタンプ
+				stamps: {}, // uid → { id, at（送った時刻のミリ秒） }
+				stampNow: Date.now(), // 吹き出しを時間で消すための現在時刻
+				stampOpen: false,
+				stampSending: false,
+				stampError: false,
+				stampSentAt: 0,
 
 				showExitConfirm: false,
 			};
@@ -678,7 +716,16 @@ export default {
 						// cenId cannot be same as currentPlayerData.cenId
 
 						// return this.teamMembers.filter(member => member.isOnline);
-						return this.teamMembers.filter(member => member.isOnline && member.uid !== this.currentPlayerData.uid && member.cenId !== this.currentPlayerData.cenId);
+						// スタンプを送ったばかりの人は、一覧の読み直し前でも出す
+						return this.teamMembers.filter(member => (member.isOnline || this.stampFor(member.uid)) && member.uid !== this.currentPlayerData.uid && member.cenId !== this.currentPlayerData.cenId);
+				},
+
+				myStamp() {
+						return this.stampFor(getSession("playerUid"));
+				},
+
+				stampWaiting() {
+						return this.stampNow - this.stampSentAt < STAMP_COOLDOWN_MS;
 				},
 
 				avatarTransitionStyle() {
@@ -730,6 +777,7 @@ export default {
 
         // ■今モニタールームにいることを記録し、チームの一覧を1分ごとに読み直す（オンラインの判定に使う）
         this.startPresence();
+        this.startStamps();
 
         this.teamMembers = await this.getTeamMembers();
 
@@ -743,9 +791,69 @@ export default {
         document.removeEventListener("pointerdown", this.closeDevLinksOnOutsideClick);
         window.removeEventListener("resize", this.updateScrollLock);
         this.stopPresence();
+        this.stopStamps();
     },
 
     methods: {
+        // ■絵文字スタンプ：チームの人の users/{uid}.stamp を見張って、すぐに吹き出しを出す
+        startStamps() {
+            this.stopStamps();
+            if (!this.myTeam) return;
+            this.stampUnsubscribe = db.collection("users")
+                .where("team", "==", this.myTeam)
+                .onSnapshot(snapshot => {
+                    const stamps = {};
+                    snapshot.docs.forEach(doc => {
+                        const stamp = doc.data().stamp;
+                        if (stamp?.at) stamps[doc.id] = { id: stamp.id, at: stamp.at.toMillis() };
+                    });
+                    this.stampNow = Date.now();
+                    this.stamps = stamps;
+                }, error => console.warn("スタンプの読み込みに失敗しました:", error));
+            this.stampTimer = setInterval(() => { this.stampNow = Date.now(); }, 1000);
+        },
+
+        stopStamps() {
+            if (this.stampUnsubscribe) this.stampUnsubscribe();
+            clearInterval(this.stampTimer);
+            this.stampUnsubscribe = null;
+        },
+
+        // 表示中のスタンプ（一覧にないもの・時間がたったものは出さない）
+        stampFor(uid) {
+            const sent = this.stamps[uid];
+            // 端末の時計のずれで未来の時刻になることもあるので、差の大きさで見る
+            if (!sent || Math.abs(this.stampNow - sent.at) > STAMP_SHOW_MS) return null;
+            return STAMPS.find(stamp => stamp.id === sent.id) || null;
+        },
+
+        openStamps() {
+            this.stampError = false;
+            this.stampNow = Date.now();
+            this.stampOpen = true;
+        },
+
+        async sendStamp(id) {
+            const uid = getSession("playerUid");
+            if (!uid || this.stampSending || this.stampWaiting) return;
+            this.stampSending = true;
+            this.stampError = false;
+            try {
+                // 最新の1つだけを上書きする（履歴は残さない）
+                await db.collection("users").doc(uid).update({
+                    stamp: { id, at: firebase.firestore.Timestamp.now() }
+                });
+                this.stampSentAt = Date.now();
+                this.stampNow = this.stampSentAt;
+                this.stampOpen = false;
+            } catch (error) {
+                console.warn("スタンプの送信に失敗しました:", error);
+                this.stampError = true;
+            } finally {
+                this.stampSending = false;
+            }
+        },
+
         // ■オンライン表示：モニタールームにいる間、入室時刻を1分ごとに更新する（10分以内なら「オンライン」）
         // 以前は、イントロを終えた時の1回しか記録していなかったため、時間がたつと他の人から見えなくなっていた
         startPresence() {
@@ -1097,13 +1205,13 @@ export default {
             const pct = (min, max, index) => `${(min + rand(index) * (max - min)).toFixed(1)}%`;
 
             return {
-                "--p0x": pct(0, 85, 1),
+                "--p0x": pct(5, 80, 1), // 端で吹き出しが切れないように、少し内側を歩く
                 "--p0y": pct(0, 80, 2),
-                "--p1x": pct(0, 85, 3),
+                "--p1x": pct(5, 80, 3),
                 "--p1y": pct(0, 80, 4),
-                "--p2x": pct(0, 85, 5),
+                "--p2x": pct(5, 80, 5),
                 "--p2y": pct(0, 80, 6),
-                "--p3x": pct(0, 85, 7),
+                "--p3x": pct(5, 80, 7),
                 "--p3y": pct(0, 80, 8),
                 "--wander-duration": `${(16 + rand(9) * 10).toFixed(1)}s`,
                 "--wander-delay": `-${(rand(10) * 14).toFixed(1)}s`
@@ -1283,7 +1391,37 @@ export default {
       top: 72px;
       transform: translate(-50%, -50%);
   }
+  .room-stamp-badge{
+      left: calc(100% - 14px);
+      top: 72px;
+      transform: translate(-50%, -50%);
+  }
+  .room-my-stamp{
+      right: 6px;
+      top: 90px;
+  }
+  .stamp-bubble{
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      white-space: nowrap;
+      padding: 2px 8px 4px;
+      border-radius: 12px;
+      background: #fff;
+      color: #1e293b;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+      box-shadow: 0 2px 8px rgba(0,0,0,.5);
+  }
+  /* 歩いている人の吹き出しは、ボタンや机に隠れないよう手前に出す */
+  .wanderer .stamp-bubble{
+      z-index: 400;
+      pointer-events: none;
+  }
   @media (min-width: 640px){
+      .room-stamp-badge{ left: calc(100% - 22px); top: 86px; }
+      .room-my-stamp{ right: 20px; top: 106px; }
       /* 左上の退出ボタンと向かい合うように、右端につめる（端から16px） */
       .room-avatar-home{ --avatar-x: calc(100% - 56px); top: 56px; }
       .room-avatar-badge{ left: calc(100% - 90px); top: 86px; }
@@ -1803,6 +1941,10 @@ export default {
       justify-content:center;
       gap:40px;
       margin:0 auto 16px;
+  }
+  /* ■スマホ：4つが1列に収まるように、すきまをつめる */
+  @media (max-width: 640px){
+      .room-icon-row{ gap:clamp(8px, 3vw, 16px); }
   }
 
   .demo-badge{

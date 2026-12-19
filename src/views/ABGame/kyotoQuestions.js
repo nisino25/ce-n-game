@@ -30,7 +30,7 @@ export const KYOTO_QUESTIONS = [
         location: "kyoto",
         order: 3,
         bComment: "海に落ちたプラスチックが、いつまでも残ってしまうよ。",
-        imgB: "kyoto/B3.png",
+        imgB: "kyoto/B3.jpg",
         qaImage: "kyoto/QA3.jpg",
         qaCredit: "一般社団法人日本バイオプラスチック協会 認証マーク",
         correct: "A",
