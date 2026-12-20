@@ -1,5 +1,6 @@
 <template>
   <div class="member-admin">
+    <button type="button" class="back-button" @click="$router.push({ name: 'Home' })">← もどる</button>
     <h1>会員情報管理</h1>
 
     <!-- 会員検索 -->
@@ -625,6 +626,19 @@ export default {
 </script>
 
 <style scoped>
+.back-button {
+  display: block;
+  margin-bottom: 8px;
+  padding: 6px 14px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
 .member-admin {
   max-width: 1100px;
   margin: 0 auto;

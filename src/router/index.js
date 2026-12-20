@@ -33,6 +33,8 @@ import ABGameAdmin from "@/views/Admin/ABGameAdmin.vue";
 import ImageSizeAdmin from "@/views/Admin/ImageSizeAdmin.vue";
 import ScanCardApproval from "@/views/Admin/ScanCardApproval.vue";
 import CustAdmin from "@/views/Admin/CustAdmin.vue";
+import CustAdminNew from "@/views/Admin/CustAdminNew.vue";
+import ReturnEffectCompare from "@/views/ReturnEffectCompare/ReturnEffectCompare.vue";
 import DocsView from "@/views/Docs/DocsView.vue";
 import RegionCardSpec from "@/views/DominationGame/RegionCardSpec.vue";
 import EcosystemLevels from "@/views/EcosystemLevels/EcosystemLevels.vue";
@@ -189,6 +191,14 @@ const routes = [
         meta: { requiresAdmin: true }
     },
     
+    // ■会員管理画面（新しいほう。人数の集計・チーム色・最終アクセス日）
+    {
+        path: "/cust-admin-new",
+        name: "CustAdminNew",
+        component: CustAdminNew,
+        meta: { requiresAdmin: true }
+    },
+
     // ■かんばん：これからのアップデートのお知らせと、みんなの声（コメント）を送る場所
     {
         path: "/notice-board",
@@ -222,6 +232,13 @@ const routes = [
         path: "/result-compare",
         name: "ResultCompare",
         component: ResultCompare
+    },
+
+    // ■試作：モニタールームに戻る演出の見くらべ（開発用）
+    {
+        path: "/return-effect-compare",
+        name: "ReturnEffectCompare",
+        component: ReturnEffectCompare
     },
 
     // ■試作：食べられたカードの見せ方くらべ（開発用）

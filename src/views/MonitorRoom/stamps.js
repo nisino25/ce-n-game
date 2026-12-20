@@ -10,5 +10,5 @@ export const STAMPS = [
     { id: "wait", emoji: "✋", ja: "ちょっと まって", en: "Wait" }
 ];
 
-export const STAMP_SHOW_MS = 60 * 1000; // 吹き出しを出しておく時間
+export const STAMP_SHOW_MS = 5 * 1000; // 吹き出しを出しておく時間
 export const STAMP_COOLDOWN_MS = 10 * 1000; // 次に送れるまでの時間

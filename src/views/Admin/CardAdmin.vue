@@ -1,5 +1,6 @@
 <template>
   <div class="card-admin">
+    <button type="button" class="back-button" @click="$router.push({ name: 'Home' })">← もどる</button>
     <h1>カードデータ管理</h1>
 
     <!-- 検索・新規追加・地域フィルタリング -->
@@ -533,6 +534,19 @@ export default {
 </script>
 
 <style scoped>
+.back-button {
+  display: block;
+  margin-bottom: 8px;
+  padding: 6px 14px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
 .card-admin {
   padding: 30px;
   font-family: sans-serif;

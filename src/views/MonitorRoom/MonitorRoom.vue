@@ -443,7 +443,8 @@ const DEV_LINK_GROUPS = [
     {
         title: "👤 会員・声",
         links: [
-            { label: "会員の管理", name: "CustAdmin" },
+            { label: "会員の管理（新）", name: "CustAdminNew" },
+            { label: "会員の管理（旧）", name: "CustAdmin" },
             { label: "みんなの声", name: "CommentsAdmin" },
             { label: "端末の集計", name: "DeviceStats" }
         ]
@@ -476,7 +477,8 @@ const DEV_LINK_GROUPS = [
         links: [
             { label: "けっか くらべ", name: "ResultCompare" },
             { label: "音くらべ", name: "SoundTest" },
-            { label: "食べられ方くらべ", name: "EatenCompare" }
+            { label: "食べられ方くらべ", name: "EatenCompare" },
+            { label: "戻る演出くらべ", name: "ReturnEffectCompare" }
         ]
     }
 ];
