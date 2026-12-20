@@ -14,7 +14,7 @@
 ## 2. 外部API連携（ikimono-api）
 
 - 参照元: `生き物判定API_連携ガイド.pdf`（安藤氏提供）
-- ベースURL: `https://ikimono-api-m4qe2atuyq-an.a.run.app`（Cloud Run。アイドル時はゼロスケールし、初回リクエストで2〜7秒程度のコールドスタートが発生する）
+- ベースURL: `https://ikimono-api-w5ncnvdgwq-an.a.run.app`（Cloud Run。アイドル時はゼロスケールし、初回リクエストで2〜7秒程度のコールドスタートが発生する）
 - エンドポイント:
   - `POST /v1/identify`（multipart form）
     - `image`: 判定対象の画像ファイル（必須）
