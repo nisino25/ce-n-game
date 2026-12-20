@@ -75,7 +75,7 @@
             <section class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3">
                 <h2 class="mb-2 text-sm font-black">まだ 決まっていないこと</h2>
                 <ul class="list-disc space-y-1 pl-5 text-xs leading-relaxed">
-                    <li>Dr.シートン・Dr.ドリトルのチームの手札も、街の地域で絞るか</li>
+                    <li>Dr.ダーウィンのチームの手札も、街の地域で絞るか</li>
                 </ul>
             </section>
         </div>

@@ -4,8 +4,6 @@
         ◉
         <div>{{ $t('帰還ゲート', 'Return gate') }}</div>
     </div>
-    <!-- ■追加：ワープ演出 -->
-    <div id="warpEffect"></div>
 
 
     <div
@@ -133,15 +131,7 @@ export default {
 
         // ■追加：帰還処理
         returnHome() {
-            const warp = document.getElementById("warpEffect");
-            if (warp) {
-                warp.style.width = "300vmax";
-                warp.style.height = "300vmax";
-            }
-
-            setTimeout(() => {
-                this.$router.push("/");
-            }, 800);
+            this.$router.push("/"); // 戻る演出は、共通の utils/returnWarp.js
         },
         // ---------
 
@@ -289,20 +279,6 @@ export default {
     0% { transform: scale(1); }
     50% { transform: scale(1.1); }
     100% { transform: scale(1); }
-}
-
-#warpEffect {
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
-    border-radius: 50%;
-    background: white;
-    transform: translate(-50%, -50%);
-    z-index: 9999;
-    pointer-events: none;
-    transition: width 1.2s ease, height 1.2s ease;
 }
 
 #loadingScreen {

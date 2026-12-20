@@ -20,7 +20,7 @@
                         <span class="text-xs font-bold">{{ $t(stamp.ja, stamp.en) }}</span>
                     </button>
                 </div>
-                <p v-if="error" class="mt-3 text-center text-sm font-bold text-red-600">{{ $t('おくれませんでした。もういちど ためしてね', 'Could not send. Please try again') }}</p>
+                <p v-if="error" class="mt-3 text-center text-sm font-bold text-red-600">{{ $t('おくれませんでした。でんぱの いい ところで ためしてね', 'Could not send. Check your connection and try again') }}</p>
                 <p v-else-if="waiting" class="mt-3 text-center text-sm text-slate-500">{{ $t('すこし まってから おくってね', 'Wait a moment before sending again') }}</p>
             </div>
         </div>

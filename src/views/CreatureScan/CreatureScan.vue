@@ -165,7 +165,7 @@
 
             <div v-else-if="phase === 'loading'" class="bg-white rounded-2xl shadow-sm p-10 text-center">
                 <div class="text-5xl mb-4 animate-bounce">🔬</div>
-                <p class="text-emerald-800 font-bold">{{ $t('Dr.シートン・Dr.ドリトルが はんてい中…', 'Dr.Seton / Dr.Doc are checking your photo…') }}</p>
+                <p class="text-emerald-800 font-bold">{{ $t('Dr.ダーウィンが はんてい中…', 'Dr.Darwin is checking your photo…') }}</p>
                 <p class="text-emerald-500 text-sm mt-2">{{ $t(`けいか ${judgeSeconds}秒`, `${judgeSeconds}s so far`) }}</p>
                 <p class="text-emerald-500 text-sm">{{ $t('ふつう 2〜7秒', 'usually 2 to 7 s') }}</p>
             </div>

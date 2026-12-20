@@ -1,11 +1,13 @@
 <template>
   <router-view/>
+  <ReturnWarp />
   <!-- localhost などで開いているときだけ、いまの画面の幅と高さ（px）を出す -->
   <div v-if="showViewport" class="viewport-debug">{{ viewport.w }} × {{ viewport.h }}px</div>
 </template>
 
 <script>
 import { isLocalEnv } from "@/utils/env.js";
+import ReturnWarp from "@/components/ReturnWarp.vue";
 
 // 2回続けてタップしたら、拡大につながる動きを止める（入力欄などは、そのまま使える）
 function preventDoubleTapZoom(event) {
@@ -18,6 +20,7 @@ function preventDoubleTapZoom(event) {
 
 export default {
   name: "App",
+  components: { ReturnWarp },
   data() {
     return {
       showViewport: isLocalEnv(),

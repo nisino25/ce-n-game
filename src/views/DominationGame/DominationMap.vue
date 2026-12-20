@@ -22,7 +22,6 @@
             <span class="gate-core"></span>
             <span class="gate-label">{{ $t('帰還ゲート', 'Return gate') }}</span>
         </div>
-        <div id="warpEffect"></div>
         <!-- Start Message -->
         <div
             v-if="showStartScreen && !showIntroImage"
@@ -481,15 +480,7 @@ L.tileLayer(
 
     methods: {
         returnHome() {
-            const warp = document.getElementById("warpEffect");
-            if (warp) {
-                warp.style.width = "300vmax";
-                warp.style.height = "300vmax";
-            }
-
-            setTimeout(() => {
-                this.$router.push("/");
-            }, 800);
+            this.$router.push("/"); // 戻る演出は、共通の utils/returnWarp.js
         },
 
         // ■拡大した画面から、最初の日本全体の地図にもどす（演出の途中でも押せる）
@@ -883,7 +874,7 @@ L.tileLayer(
             if (this.isAiTest) return info.state === "won" ? t(`${winner}チームが かった（もういちど あそべる）`, `${winnerEn} team won (you can play again)`) : t("あそべるよ", "Ready to play");
             if (info.state === "mine") return t("つづきから あそぶ", "Continue playing");
             if (info.state === "other") return t(`${info.ownerName ? info.ownerName + "さんが " : "ほかの人が "}あそび中 👀 観戦できるよ`, `${info.ownerName ? info.ownerName + " is playing" : "Someone else is playing"} 👀 You can watch`);
-            if (info.state === "aiwon") return t("Dr.シートン・Dr.ドリトルが かったよ（もういちど あそべる）", "Dr.Seton / Dr.Doc won (you can play again)");
+            if (info.state === "aiwon") return t("Dr.ダーウィンが かったよ（もういちど あそべる）", "Dr.Darwin won (you can play again)");
             if (info.state === "won") return t(`${winner}チームが かったよ 👀 観戦できるよ`, `${winnerEn} team won 👀 You can watch`);
             return t("あそべるよ", "Ready to play");
         },
@@ -1238,20 +1229,6 @@ L.tileLayer(
     font-size: 17px;
     font-weight: 900;
     letter-spacing: 0.1em;
-}
-
-#warpEffect {
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
-    border-radius: 50%;
-    background: white;
-    transform: translate(-50%, -50%);
-    z-index: 9999;
-    pointer-events: none;
-    transition: width 1.2s ease, height 1.2s ease;
 }
 
 /* ■日本全体が見えるよう、中央を広めにあけて、まわりだけ暗くする */

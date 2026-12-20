@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { installReturnWarp } from "@/utils/returnWarp.js";
 
 import LoginPage from "@/views/LoginPage/LoginPage.vue";
 import BypassLoginPage from "@/views/LoginPage/BypassLoginPage.vue";
@@ -351,5 +352,7 @@ router.beforeEach((to) => {
     replace: true
   };
 });
+
+installReturnWarp(router);
 
 export default router;

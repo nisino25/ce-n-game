@@ -131,10 +131,10 @@
                 : 'fixed bottom-4 right-4'"
             class="z-[450] w-[17rem] max-w-[85vw] max-h-[75vh] overflow-y-auto bg-black/80 border border-dashed border-yellow-400/60 rounded-xl p-3 backdrop-blur-sm"
         >
-            <summary class="text-yellow-300 text-xs font-bold tracking-wider cursor-pointer select-none">🚧 仮リンク</summary>
+            <summary class="text-yellow-300 text-xs font-bold tracking-wider cursor-pointer select-none">🔧 管理者用ページ</summary>
 
             <div class="mt-3 flex flex-col gap-5">
-                <!-- ■グループごとに並べる（くらべ・見せる用・管理用） -->
+                <!-- ■機能ごとに並べる -->
                 <section v-for="group in devLinkGroups" :key="group.title" class="flex flex-col gap-2">
                     <p class="text-[11px] font-bold text-yellow-300 text-left">{{ group.title }}</p>
                     <button
@@ -438,15 +438,37 @@ import StampPicker from "./StampPicker.vue";
 import { STAMPS, STAMP_SHOW_MS, STAMP_COOLDOWN_MS } from "./stamps.js";
 import mapSpotsSeed from "@/views/DominationGame/mapSpots.json";
 
-// ■仮リンクの並び：くらべ（開発用）・見せる用・管理用にまとめる
+// ■管理者用ページの並び：何をするページかで分ける
 const DEV_LINK_GROUPS = [
     {
-        title: "📖 読む・見せる",
+        title: "👤 会員・声",
         links: [
-            { label: "ドキュメント", name: "Docs" },
+            { label: "会員の管理", name: "CustAdmin" },
+            { label: "みんなの声", name: "CommentsAdmin" },
+            { label: "端末の集計", name: "DeviceStats" }
+        ]
+    },
+    {
+        title: "🃏 カード・生き物",
+        links: [
+            { label: "カードの管理", name: "CardAdmin" },
+            { label: "生き物スキャン", name: "CreatureScan" },
             { label: "陣取りの地域のカード", name: "RegionCardSpec" },
-            { label: "生態系レベル", name: "EcosystemLevels" },
-            { label: "ABゲームのデモ（平塚・釧路）", name: "ABGameDemo" }
+            { label: "生態系レベル", name: "EcosystemLevels" }
+        ]
+    },
+    {
+        title: "🖼 ABゲーム・画像",
+        links: [
+            { label: "ABゲームの問題をなおす", name: "ABGameAdmin" },
+            { label: "ABゲームのデモ（平塚・釧路）", name: "ABGameDemo" },
+            { label: "画像のサイズ一覧", name: "ImageSizeAdmin" }
+        ]
+    },
+    {
+        title: "📖 読みもの",
+        links: [
+            { label: "ドキュメント", name: "Docs" }
         ]
     },
     {
@@ -455,16 +477,6 @@ const DEV_LINK_GROUPS = [
             { label: "けっか くらべ", name: "ResultCompare" },
             { label: "音くらべ", name: "SoundTest" },
             { label: "食べられ方くらべ", name: "EatenCompare" }
-        ]
-    },
-    {
-        title: "🔧 管理・そのほか",
-        links: [
-            { label: "みんなの声", name: "CommentsAdmin" },
-            { label: "ABゲームの問題をなおす", name: "ABGameAdmin" },
-            { label: "画像のサイズ一覧", name: "ImageSizeAdmin" },
-            { label: "端末の集計", name: "DeviceStats" },
-            { label: "生き物スキャン", name: "CreatureScan" }
         ]
     }
 ];
@@ -753,6 +765,19 @@ export default {
 				}
     },
 
+    watch: {
+        // 一覧にまだない仲間（部屋を開いたあとに入った人）のスタンプが届いたら、すぐ一覧を読み直す
+        stamps(stamps) {
+            const known = new Set(this.teamMembers.map(member => member.uid));
+            const unknown = Object.keys(stamps).some(uid => !known.has(uid) && this.stampFor(uid));
+            if (unknown) {
+                this.getTeamMembers()
+                    .then(members => { this.teamMembers = members; })
+                    .catch(error => console.warn("チームの一覧の読み直しに失敗しました:", error));
+            }
+        }
+    },
+
     async mounted() {
         // ■仮リンクの外側を押したら閉じるための監視（beforeUnmountで外す）
         document.addEventListener("pointerdown", this.closeDevLinksOnOutsideClick);
@@ -799,15 +824,26 @@ export default {
         startStamps() {
             this.stopStamps();
             if (!this.myTeam) return;
+            let first = true;
             this.stampUnsubscribe = db.collection("users")
                 .where("team", "==", this.myTeam)
                 .onSnapshot(snapshot => {
+                    // 開いたあとに届いたスタンプは「届いた時刻」から数える（送った人の端末の時計がずれていても出る）
+                    const changed = new Set(snapshot.docChanges().filter(c => c.type === "modified").map(c => c.doc.id));
+                    const now = Date.now();
                     const stamps = {};
                     snapshot.docs.forEach(doc => {
                         const stamp = doc.data().stamp;
-                        if (stamp?.at) stamps[doc.id] = { id: stamp.id, at: stamp.at.toMillis() };
+                        if (!stamp?.at) return;
+                        const at = stamp.at.toMillis();
+                        const before = this.stamps[doc.id];
+                        let shownAt = at;
+                        if (before && before.at === at) shownAt = before.shownAt;
+                        else if (!first && changed.has(doc.id)) shownAt = now;
+                        stamps[doc.id] = { id: stamp.id, at, shownAt };
                     });
-                    this.stampNow = Date.now();
+                    first = false;
+                    this.stampNow = now;
                     this.stamps = stamps;
                 }, error => console.warn("スタンプの読み込みに失敗しました:", error));
             this.stampTimer = setInterval(() => { this.stampNow = Date.now(); }, 1000);
@@ -823,7 +859,7 @@ export default {
         stampFor(uid) {
             const sent = this.stamps[uid];
             // 端末の時計のずれで未来の時刻になることもあるので、差の大きさで見る
-            if (!sent || Math.abs(this.stampNow - sent.at) > STAMP_SHOW_MS) return null;
+            if (!sent || Math.abs(this.stampNow - sent.shownAt) > STAMP_SHOW_MS) return null;
             return STAMPS.find(stamp => stamp.id === sent.id) || null;
         },
 
@@ -840,9 +876,14 @@ export default {
             this.stampError = false;
             try {
                 // 最新の1つだけを上書きする（履歴は残さない）
-                await db.collection("users").doc(uid).update({
+                const write = db.collection("users").doc(uid).update({
                     stamp: { id, at: firebase.firestore.Timestamp.now() }
                 });
+                // 電波がないと、書き込みは終わらないまま待ち続けるので、8秒であきらめて知らせる
+                await Promise.race([
+                    write,
+                    new Promise((resolve, reject) => setTimeout(() => reject(new Error("timeout")), 8000))
+                ]);
                 this.stampSentAt = Date.now();
                 this.stampNow = this.stampSentAt;
                 this.stampOpen = false;
@@ -974,6 +1015,13 @@ export default {
                 this.currentPlayerName = user.name;
                 this.avatarSvg = this.$buildAvatar(user.avatar);
                 setSession("playerData", JSON.stringify(user));
+                // チームが変わっていたら、部屋・仲間・スタンプも新しいチームにする
+                if (user.team && user.team !== this.myTeam) {
+                    this.myTeam = user.team;
+                    setSession("myTeam", user.team);
+                    this.startStamps();
+                    this.teamMembers = await this.getTeamMembers();
+                }
             } catch (error) {
                 console.error("プレイヤー情報の更新に失敗しました:", error);
             }
@@ -1231,6 +1279,8 @@ export default {
 
                 return {
                     ...user,
+                    // uid の項目がない会員もいるので、必ず文書のID（＝uid）を使う。ないと、その人のスタンプが出ない
+                    uid: doc.id,
                     avatarSvg: this.$buildAvatar(user.avatar),
                     isOnline
                 };

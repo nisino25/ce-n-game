@@ -58,7 +58,7 @@
                         >
                             <span class="h-2.5 w-2.5 flex-none rounded-full sm:h-3 sm:w-3" :style="{ background: player.color }"></span>
                             <span class="font-semibold">{{ teamShortName(player.name) }}<span class="hidden sm:inline"> {{ $t('チーム', 'team') }}</span></span>
-                            <span v-if="player.isAI" class="text-xs" :title="$t('Dr.シートン・Dr.ドリトルが操作します', 'Controlled by Dr.Seton / Dr.Doc')">🤖</span>
+                            <span v-if="player.isAI" class="text-xs" :title="$t('Dr.ダーウィンが操作します', 'Controlled by Dr.Darwin')">🤖</span>
                             <span class="font-bold">{{ player.score }}{{ $t('点', ' pts') }}</span>
                             <span
                                 v-if="player.id === currentPlayerId"
@@ -147,7 +147,7 @@
                         <template v-if="currentPlayer.isAI">
                             <div class="flex items-center gap-2 text-slate-500 text-sm py-6 justify-center">
                                 <span class="text-2xl">🤖</span>
-                                <span v-if="aiOnlyMode">{{ $t('Dr.シートン・Dr.ドリトルが あそんでいます（見るだけ）', 'Dr.Seton / Dr.Doc are playing (watch only)') }}</span>
+                                <span v-if="aiOnlyMode">{{ $t('Dr.ダーウィンが あそんでいます（見るだけ）', 'Dr.Darwin is playing (watch only)') }}</span>
                                 <span v-else>{{ $t(currentPlayer?.name + 'が手を考えています…', teamShortName(currentPlayer?.name) + ' is thinking…') }}</span>
                             </div>
                         </template>
@@ -377,7 +377,7 @@
                     <p v-else-if="isTestPlace()" class="mb-2 text-xs font-bold text-violet-600">🧪 {{ $t('Dr.テスト：テラは もらえないよ。けっかは 地図の 色（勝率）に のこるよ', 'Dr. test: no Tera. The result stays on the map as the color (win rate)') }}</p>
                     <p v-else-if="isSlotGame() && finishedResult" class="mb-2 text-xs font-bold text-slate-500">{{ $t('てんすうぶんの テラ ＋ ' + rankRewardText + ' もらえるよ', 'Tera for your score + ' + rankRewardText) }}</p>
                     <p v-if="isSlotGame() && !isTestPlace() && finishedResult && !finishedResult.humanWon" class="mb-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">
-                        {{ $t('Dr.シートン・Dr.ドリトルが かったので、この ばしょは 色が つかないよ。ほかの人も、もういちど ちょうせん できるよ', 'Dr.Seton / Dr.Doc won, so this place stays uncolored. Others can try again.') }}
+                        {{ $t('Dr.ダーウィンが かったので、この ばしょは 色が つかないよ。ほかの人も、もういちど ちょうせん できるよ', 'Dr.Darwin won, so this place stays uncolored. Others can try again.') }}
                     </p>
 
                     </template>
@@ -482,7 +482,7 @@
         >
             <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
                 <p class="mb-1 text-xl font-black">{{ $t('まけましたに する？', 'Resign this game?') }}</p>
-                <p class="mb-5 text-sm text-slate-600">{{ $t('Dr.シートン・Dr.ドリトルの かちに なって、このゲームは おわるよ。', 'Dr.Seton / Dr.Doc will win and this game will end.') }}</p>
+                <p class="mb-5 text-sm text-slate-600">{{ $t('Dr.ダーウィンの かちに なって、このゲームは おわるよ。', 'Dr.Darwin will win and this game will end.') }}</p>
                 <div class="flex gap-2">
                     <button class="flex-1 rounded-xl border border-slate-300 px-4 py-3 font-bold hover:bg-slate-100" @click="showResignConfirm = false">{{ $t('いいえ', 'No') }}</button>
                     <button class="flex-1 rounded-xl bg-red-500 px-4 py-3 font-bold text-white hover:bg-red-600" @click="resign()">{{ $t('まけました', 'I resign') }}</button>
@@ -497,10 +497,10 @@
         >
             <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
                 <p class="mb-1 text-xl font-black">{{ $t('どっちで あそぶ？', 'How do you want to play?') }}</p>
-                <p class="mb-5 text-sm text-slate-600">{{ $t('Dr.シートン・Dr.ドリトルに まかせると、どんどん すすむよ（ぜんぶ見るだけ）', 'If Dr.Seton / Dr.Doc play, the game moves fast (watch only)') }}</p>
+                <p class="mb-5 text-sm text-slate-600">{{ $t('Dr.ダーウィンに まかせると、どんどん すすむよ（ぜんぶ見るだけ）', 'If Dr.Darwin plays, the game moves fast (watch only)') }}</p>
                 <div class="flex flex-col gap-2">
                     <button class="rounded-xl bg-emerald-500 px-4 py-3 font-bold text-white hover:bg-emerald-600" @click="chooseMode(false)">🧑 {{ $t('じぶんで あそぶ', 'Play myself') }}</button>
-                    <button class="rounded-xl bg-violet-500 px-4 py-3 font-bold text-white hover:bg-violet-600" @click="chooseMode(true)">🤖 {{ $t('Dr.シートン・Dr.ドリトルに ぜんぶまかせる', 'Let Dr.Seton / Dr.Doc play') }}</button>
+                    <button class="rounded-xl bg-violet-500 px-4 py-3 font-bold text-white hover:bg-violet-600" @click="chooseMode(true)">🤖 {{ $t('Dr.ダーウィンに ぜんぶまかせる', 'Let Dr.Darwin play') }}</button>
                 </div>
             </div>
         </div>
@@ -1253,7 +1253,7 @@ export default {
             const library = this.cardLibrary.find(item => item.cardId === card.cardId)
                 || this.cardLibrary.find(item => item.name === card.label || item.name === card.id)
             const player = this.players.find(item => item.id === teamId)
-            const ownerName = player && player.isAI ? t('Dr.シートン・Dr.ドリトル', 'Dr.Seton / Dr.Doc') : ((this.slotOwner && this.slotOwner.name) || t('あなた', 'you'))
+            const ownerName = player && player.isAI ? t('Dr.ダーウィン', 'Dr.Darwin') : ((this.slotOwner && this.slotOwner.name) || t('あなた', 'you'))
             // ■持ち主に消されたカード（cardId はあるのに図鑑にない）は、空のカードで出す。盤面のレベル・食べものはそのまま使える
             if (!library) return card.cardId && this.cardLibrary.length ? toEmptyDisplayCard(card.tier, { team: TEAM_NAME_BY_ID[teamId], ownerName }) : null
             return toDisplayCard(library, { team: TEAM_NAME_BY_ID[teamId], ownerName })
