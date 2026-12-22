@@ -285,7 +285,6 @@
                         <button v-if="testMode && !spectator" class="test-card-button" aria-label="デモ（カードを足す）" @click="showTestCards = true">✏️</button>
                         <button v-if="!spectator" class="cave-jump-button" @click="goToCave">⛏ {{ $t('洞窟へ', 'To the cave') }}</button>
                         <span v-if="gameState === 'playing' && currentPlayer && currentPlayer.isAI && !aiOnlyMode" class="dock-note">🤖 {{ $t(currentPlayer.name + 'が 考えているよ…', teamShortName(currentPlayer.name) + ' is thinking…') }}</span>
-                        <span v-else-if="selectedCard" class="dock-note dock-note-ok">{{ $t('「' + selectedCard.label + '」→ きいろい マスに おけるよ', 'Place ' + cardLabel(selectedCard) + ' on a yellow tile') }}</span>
                     </div>
                     <div v-if="gameState === 'playing' && currentPlayer && !currentPlayer.isAI" class="dock-hand">
                         <template v-for="group in shownHandGroups()" :key="group.tier">
@@ -3392,14 +3391,14 @@ export default {
       font-weight: 800;
       color: #cbd5e1;
   }
+  /* ■案内の文は、ボタンの下の 1行ぜんぶを 使う。ボタンと同じ行だと、スマホでは幅が足りず、たて書きのように くずれる */
+  .dock-panel-title{ flex-wrap: wrap; }
   .dock-note{
+      flex-basis: 100%;
       font-size: 11px;
       font-weight: 700;
       color: #94a3b8;
-      text-align: right;
-  }
-  .dock-note-ok{
-      color: #6ee7b7;
+      text-align: center;
   }
   /* ボタンエリア：もっと濃い面。手札とは色もわくもちがう */
   .dock-actions-panel{
