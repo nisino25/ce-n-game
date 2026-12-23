@@ -285,6 +285,7 @@
                         <button v-if="testMode && !spectator" class="test-card-button" aria-label="デモ（カードを足す）" @click="showTestCards = true">✏️</button>
                         <button v-if="!spectator" class="cave-jump-button" @click="goToCave">⛏ {{ $t('洞窟へ', 'To the cave') }}</button>
                         <span v-if="gameState === 'playing' && currentPlayer && currentPlayer.isAI && !aiOnlyMode" class="dock-note">🤖 {{ $t(currentPlayer.name + 'が 考えているよ…', teamShortName(currentPlayer.name) + ' is thinking…') }}</span>
+                        <span v-else-if="selectedCard" class="dock-note dock-note-ok">{{ $t('「' + selectedCard.label + '」→ きいろい マスに おけるよ', 'Place ' + cardLabel(selectedCard) + ' on a yellow tile') }}</span>
                     </div>
                     <div v-if="gameState === 'playing' && currentPlayer && !currentPlayer.isAI" class="dock-hand">
                         <template v-for="group in shownHandGroups()" :key="group.tier">
@@ -3381,6 +3382,12 @@ export default {
       .game-dock .test-card-button{ padding: 1px 4px; }
       .game-dock .cave-jump-button{ padding: 1px 6px; white-space: nowrap; }
   }
+  /* ■せまいスマホ（幅360px以下）：ボタンを詰めて、「洞窟へ」が 2段目に落ちないようにする */
+  @media (max-width: 360px){
+      .game-dock .hand-filter-button{ gap: 1px; padding: 2px 1px 2px 3px; font-size: 9px; }
+      .game-dock .hand-filter-button b{ min-width: 12px; padding: 0 1px; }
+      .game-dock .cave-jump-button{ padding: 1px 4px; font-size: 10px; }
+  }
   .dock-panel-title{
       display: flex;
       align-items: center;
@@ -3399,6 +3406,9 @@ export default {
       font-weight: 700;
       color: #94a3b8;
       text-align: center;
+  }
+  .dock-note-ok{
+      color: #6ee7b7;
   }
   /* ボタンエリア：もっと濃い面。手札とは色もわくもちがう */
   .dock-actions-panel{
